@@ -13,7 +13,7 @@ import nodemailer from "npm:nodemailer@6.9.16";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
 const SELF = "https://aaqkaxvqqlbyfodwlyht.supabase.co/functions/v1/entrega";
-const PAGE = "https://metodoansp.github.io/avaliacao-individual-ansp/";
+const PAGE = "https://avaliacao.camilaquindere.com/";
 const ESPERA_MIN = 30;
 const MAX_TENTATIVAS = 5;
 // O robô se identifica com o token OIDC do próprio GitHub Actions: nenhuma chave guardada no GitHub.

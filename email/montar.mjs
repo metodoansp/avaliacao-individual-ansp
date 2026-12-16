@@ -6,10 +6,10 @@ import path from 'node:path';
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const TPL = fs.readFileSync(path.join(dir, 'template.html'), 'utf8');
 export const IMG_PUBLICAS = {
-  hero: 'https://metodoansp.github.io/avaliacao-individual-ansp/email/camila-hero.jpg',
-  avatar: 'https://metodoansp.github.io/avaliacao-individual-ansp/email/camila-avatar.jpg',
+  hero: 'https://avaliacao.camilaquindere.com/email/camila-hero.jpg',
+  avatar: 'https://avaliacao.camilaquindere.com/email/camila-avatar.jpg',
 };
-const PRIVACIDADE = 'https://metodoansp.github.io/avaliacao-individual-ansp/privacidade.html';
+const PRIVACIDADE = 'https://avaliacao.camilaquindere.com/privacidade.html';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = "font-family:'DM Sans',Arial,sans-serif;font-size:16px;line-height:1.7;color:#1a1210";

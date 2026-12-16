@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { IMG_PUBLICAS } from './montar.mjs';
 
-const PRIVACIDADE = 'https://metodoansp.github.io/avaliacao-individual-ansp/privacidade.html';
+const PRIVACIDADE = 'https://avaliacao.camilaquindere.com/privacidade.html';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const F = "font-family:'DM Sans',Arial,sans-serif";
 
