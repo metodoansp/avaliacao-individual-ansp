@@ -6,6 +6,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { respostasDaLinha, calcular, dataBR, dataCurta } from './dados.mjs';
 import { montarEmail } from '../email/montar.mjs';
+import { montarDia5, codigoDia5 } from '../email/dia5/montar.mjs';
 
 const require = createRequire(path.join(process.cwd(), '/'));
 const { chromium } = require('playwright-core');
@@ -31,12 +32,16 @@ async function api(body) {
   return JSON.parse(t);
 }
 
-const { itens } = await api({ action: 'fila' });
-console.log(`na fila: ${itens.length}`);
-if (!itens.length) process.exit(0);
-
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let ok = 0, falhas = 0;
+const { itens } = await api({ action: 'fila' });
+console.log(`PDF na fila: ${itens.length}`);
+if (itens.length) await entregarPdfs(itens);
+await dia5();
+console.log(`enviados: ${ok} · falhas: ${falhas}`);
+if (falhas && !ok) process.exit(1);
+
+async function entregarPdfs(itens) {
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 for (const r of itens) {
   try {
     const A = respostasDaLinha(r);
@@ -72,5 +77,26 @@ for (const r of itens) {
   }
 }
 await browser.close();
-console.log(`enviados: ${ok} · falhas: ${falhas}`);
-if (falhas && !ok) process.exit(1);
+}
+
+// Dia 5 — "Antes da Farda". O servidor só devolve gente quando o envio estiver ligado (config envio_d5).
+async function dia5() {
+  const { itens, modo } = await api({ action: 'fila_d5' });
+  console.log(`Dia 5 (${modo}): ${itens.length}`);
+  for (const r of itens) {
+    try {
+      const A = respostasDaLinha(r);
+      const c = calcular(A);
+      const codigo = codigoDia5(c, A);
+      const primeiro = String(r.nome_completo).trim().split(/\s+/)[0];
+      const e = montarDia5({ primeiro, codigo, data: dataCurta(r.criado_em), links: { oferta: r.link_oferta, sair: r.link_sair, abertura: r.link_abertura } });
+      const res = await api({ action: 'enviar_d5', envio_id: r.envio_id, narrativa: codigo, assunto: e.assunto, html: e.html, texto: e.texto });
+      if (res.ok) { ok++; console.log(`${r.codigo}: Dia 5 enviado (${codigo})`); }
+      else { falhas++; console.log(`${r.codigo}: Dia 5 não enviado (${res.motivo})`); }
+    } catch (err) {
+      falhas++;
+      console.log(`${r.codigo}: Dia 5 erro ${err.message}`);
+      try { await api({ action: 'falhou_d5', envio_id: r.envio_id, erro: err.message }); } catch { /* volta sozinho depois de 20 min */ }
+    }
+  }
+}

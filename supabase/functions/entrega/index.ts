@@ -3,6 +3,9 @@
 //   "enviar" recebe o PDF e o HTML e envia pelo Gmail; "falhou" devolve para a fila.
 // - GET ?a=go: conta o clique na oferta do e-mail e redireciona para o checkout.
 // - GET ?a=sair: descadastra das ofertas por e-mail.
+// - Dia 5 ("Antes da Farda"): "fila_d5" / "enviar_d5" / "falhou_d5". Só roda com config_privada.envio_d5 = 'ligado'
+//   (ou 'so_teste', que só considera avaliações de teste). Cada envio vira uma linha em envios_email (um por lead e etapa),
+//   com abertura (?a=ab), clique (?a=go&e=) e descadastro (?a=sair&e=) por narrativa.
 // A senha do Gmail fica só no segredo GMAIL_APP_PASSWORD do Supabase; o destinatário vem sempre do banco.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -65,6 +68,54 @@ async function syncSheet(id: string) {
   try { await fetch(url, { method: "POST", body: JSON.stringify({ secret, row }), redirect: "follow" }); } catch { /* cópia opcional */ }
 }
 
+async function linkEnvio(a: "go" | "sair" | "ab", envioId: string) {
+  const s = await hmac((await cfg()).link_secret, `${a}:e:${envioId}`);
+  return `${SELF}?a=${a}&e=${envioId}&s=${s}`;
+}
+
+function destinoCheckout(narrativa?: string | null, etapa?: string | null) {
+  return cfg().then((c) => {
+    if (!c.checkout_url) return PAGE;
+    const u = new URL(c.checkout_url);
+    u.searchParams.set("utm_source", "email");
+    u.searchParams.set("utm_medium", "email");
+    u.searchParams.set("utm_campaign", etapa === "d5" ? "dia5_antes_da_farda" : (etapa ?? "devolutiva"));
+    if (narrativa) u.searchParams.set("utm_content", narrativa);
+    return u.toString();
+  });
+}
+
+const PIXEL = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
+
+async function handleEnvio(a: string, eid: string, s: string) {
+  if (s !== await hmac((await cfg()).link_secret, `${a}:e:${eid}`)) {
+    return a === "ab" ? new Response(PIXEL, { headers: { "Content-Type": "image/gif" } }) : pagina("Link inválido", "Confira se o link foi copiado inteiro.");
+  }
+  const { data: e } = await db.from("envios_email").select("*").eq("id", eid).maybeSingle();
+  if (!e) return a === "ab" ? new Response(PIXEL, { headers: { "Content-Type": "image/gif" } }) : pagina("Link inválido", "Não encontramos este e-mail.");
+  const now = new Date().toISOString();
+  if (a === "ab") {
+    await db.from("envios_email").update({ aberturas: (e.aberturas ?? 0) + 1, primeira_abertura_em: e.primeira_abertura_em ?? now }).eq("id", eid);
+    return new Response(PIXEL, { headers: { "Content-Type": "image/gif", "Cache-Control": "no-store" } });
+  }
+  if (a === "sair") {
+    await db.from("envios_email").update({ descadastro_em: e.descadastro_em ?? now }).eq("id", eid);
+    await db.from("avaliacoes").update({ email_oferta: false, descadastro_em: now, atualizado_em: now }).eq("id", e.avaliacao_id);
+    EdgeRuntime.waitUntil(syncSheet(e.avaliacao_id));
+    return pagina("Pronto, seu descadastro foi feito.", "Você não vai mais receber ofertas da ANSP por e-mail. O seu relatório continua sendo seu.");
+  }
+  await db.from("envios_email").update({ cliques: (e.cliques ?? 0) + 1, primeiro_clique_em: e.primeiro_clique_em ?? now }).eq("id", eid);
+  const { data: row } = await db.from("avaliacoes").select("cliques_oferta_email,primeiro_clique_email_em").eq("id", e.avaliacao_id).maybeSingle();
+  if (row) {
+    await db.from("avaliacoes").update({
+      cliques_oferta_email: (row.cliques_oferta_email ?? 0) + 1,
+      primeiro_clique_email_em: row.primeiro_clique_email_em ?? now,
+    }).eq("id", e.avaliacao_id);
+    EdgeRuntime.waitUntil(syncSheet(e.avaliacao_id));
+  }
+  return new Response(null, { status: 302, headers: { Location: await destinoCheckout(e.narrativa, e.etapa) } });
+}
+
 function pagina(titulo: string, texto: string) {
   return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo}</title></head>
 <body style="margin:0;background:#f2ede6;font-family:Arial,sans-serif;color:#1a1210"><div style="max-width:520px;margin:60px auto;background:#fdfaf7;border-radius:14px;padding:36px;border-top:4px solid #c0392b">
@@ -74,6 +125,8 @@ function pagina(titulo: string, texto: string) {
 
 async function handleGet(url: URL) {
   const a = url.searchParams.get("a") ?? "", id = url.searchParams.get("i") ?? "", s = url.searchParams.get("s") ?? "";
+  const eid = url.searchParams.get("e") ?? "";
+  if (eid && ["go", "sair", "ab"].includes(a) && /^[0-9a-f-]{36}$/.test(eid)) return await handleEnvio(a, eid, s);
   if (!["go", "sair"].includes(a) || !/^[0-9a-f-]{36}$/.test(id)) return pagina("Link inválido", "Confira se o link foi copiado inteiro.");
   if (s !== await hmac((await cfg()).link_secret, `${a}:${id}`)) return pagina("Link inválido", "Confira se o link foi copiado inteiro.");
   const { data: row } = await db.from("avaliacoes").select("id,cliques_oferta_email,primeiro_clique_email_em").eq("id", id).maybeSingle();
@@ -89,8 +142,7 @@ async function handleGet(url: URL) {
     primeiro_clique_email_em: row.primeiro_clique_email_em ?? now,
   }).eq("id", id);
   EdgeRuntime.waitUntil(syncSheet(id));
-  const destino = (await cfg()).checkout_url || PAGE;
-  return new Response(null, { status: 302, headers: { Location: destino } });
+  return new Response(null, { status: 302, headers: { Location: await destinoCheckout(null, "devolutiva") } });
 }
 
 // deno-lint-ignore no-explicit-any
@@ -161,6 +213,115 @@ async function falhou(body: any) {
   return { ok: true, status };
 }
 
+// ---------- Dia 5: "Antes da Farda" ----------
+const D5_DIAS = 5;
+const D5_MAX_POR_RODADA = 20;
+const D5_MAX_TENTATIVAS = 3;
+const COLS_RESPOSTAS = "id,codigo,criado_em,nome_completo,concurso,TEM,MAT,PLA,BAN,QUE,REV,HOR,HIS,DOR,FUT,INV,DIS,MOM,MOT,sonho,quem_vence,ipe,ambiente";
+
+// deno-lint-ignore no-explicit-any
+function elegivelOferta(r: any) {
+  return r.email_oferta === true && r.comprou !== true && !r.descadastro_em && r.consentimento_comercial === true;
+}
+
+// deno-lint-ignore no-explicit-any
+async function filaD5(_body: any) {
+  const modo = (await cfg()).envio_d5 ?? "desligado";
+  if (modo !== "ligado" && modo !== "so_teste") return { itens: [], modo };
+  const limite = new Date(Date.now() - D5_DIAS * 86_400_000).toISOString();
+  let q = db.from("avaliacoes")
+    .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial")
+    .eq("concluiu", true).neq("ambiente", "lovable").eq("pdf_status", "enviado")
+    .eq("email_oferta", true).eq("consentimento_comercial", true).is("descadastro_em", null)
+    .or("comprou.is.null,comprou.eq.false")
+    .lte("pdf_solicitado_em", limite)
+    .order("pdf_solicitado_em", { ascending: true }).limit(200);
+  if (modo === "so_teste") q = q.eq("ambiente", "teste");
+  const { data, error } = await q;
+  if (error) throw new Error("fila_d5");
+  const ids = (data ?? []).map((r) => r.id);
+  if (!ids.length) return { itens: [], modo };
+  const { data: ja } = await db.from("envios_email").select("*").eq("etapa", "d5").in("avaliacao_id", ids);
+  const porAval = new Map((ja ?? []).map((e) => [e.avaliacao_id, e]));
+  const preso = Date.now() - 20 * 60_000;
+  const out = [];
+  for (const r of data ?? []) {
+    if (out.length >= D5_MAX_POR_RODADA) break;
+    if (!elegivelOferta(r)) continue;
+    const e = porAval.get(r.id);
+    let envioId: string | null = null;
+    if (!e) {
+      // A chave única (avaliacao_id, etapa) garante um só Dia 5 por lead, mesmo com dois robôs ao mesmo tempo.
+      const { data: novo, error: err } = await db.from("envios_email")
+        .insert({ avaliacao_id: r.id, etapa: "d5", biblioteca: "Antes da Farda" }).select("id").maybeSingle();
+      if (err || !novo) continue;
+      envioId = novo.id;
+    } else {
+      const retentar = (e.status === "falhou" && e.tentativas < D5_MAX_TENTATIVAS) ||
+        (e.status === "reservado" && new Date(e.reservado_em).getTime() < preso && e.tentativas < D5_MAX_TENTATIVAS);
+      if (!retentar) continue;
+      const { data: got } = await db.from("envios_email")
+        .update({ status: "reservado", reservado_em: new Date().toISOString(), tentativas: e.tentativas + 1 })
+        .eq("id", e.id).eq("status", e.status).eq("tentativas", e.tentativas).select("id");
+      if (!got?.length) continue;
+      envioId = e.id;
+    }
+    out.push({
+      ...r, envio_id: envioId,
+      link_oferta: await linkEnvio("go", envioId!), link_sair: await linkEnvio("sair", envioId!), link_abertura: await linkEnvio("ab", envioId!),
+    });
+  }
+  return { itens: out, modo };
+}
+
+const NARRATIVAS = new Set(["PLA_A", "PLA_B", "PLA_C", "BAN_A", "BAN_B", "QUE_A", "QUE_B", "QUE_C", "MAT_A", "MAT_B", "MAT_C", "REV_A", "REV_B", "AVANCADO"]);
+
+// deno-lint-ignore no-explicit-any
+async function enviarD5(body: any) {
+  if (typeof body.envio_id !== "string" || typeof body.html !== "string" || typeof body.assunto !== "string" || !NARRATIVAS.has(body.narrativa)) {
+    throw new Error("payload");
+  }
+  const { data: e } = await db.from("envios_email").select("*").eq("id", body.envio_id).maybeSingle();
+  if (!e || e.etapa !== "d5" || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
+  const { data: r } = await db.from("avaliacoes").select("id,email,email_oferta,comprou,descadastro_em,consentimento_comercial").eq("id", e.avaliacao_id).maybeSingle();
+  // Confere de novo na hora do envio: pode ter comprado ou se descadastrado depois da reserva.
+  if (!r || !elegivelOferta(r)) {
+    await db.from("envios_email").update({ status: "cancelado", erro: "não elegível no envio" }).eq("id", e.id);
+    return { ok: false, motivo: "não elegível" };
+  }
+  const c = await cfg();
+  const pass = Deno.env.get("GMAIL_APP_PASSWORD");
+  if (!pass) throw new Error("sem senha do Gmail");
+  const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: c.gmail_user, pass: pass.replace(/\s+/g, "") } });
+  await db.from("envios_email").update({ narrativa: body.narrativa, assunto: body.assunto.slice(0, 200) }).eq("id", e.id);
+  try {
+    await t.sendMail({
+      from: { name: "Camila Quinderé | ANSP", address: c.gmail_user },
+      to: r.email,
+      subject: body.assunto.slice(0, 200),
+      html: body.html,
+      text: typeof body.texto === "string" ? body.texto : undefined,
+      headers: { "List-Unsubscribe": `<${await linkEnvio("sair", e.id)}>` },
+    });
+  } catch (err) {
+    const msg = String((err as Error).message ?? err).slice(0, 300);
+    await db.from("envios_email").update({ status: e.tentativas >= D5_MAX_TENTATIVAS ? "erro" : "falhou", erro: msg }).eq("id", e.id);
+    return { ok: false, motivo: msg };
+  }
+  await db.from("envios_email").update({ status: "enviado", enviado_em: new Date().toISOString(), erro: null }).eq("id", e.id);
+  return { ok: true };
+}
+
+// deno-lint-ignore no-explicit-any
+async function falhouD5(body: any) {
+  if (typeof body.envio_id !== "string") throw new Error("payload");
+  const { data: e } = await db.from("envios_email").select("id,tentativas").eq("id", body.envio_id).maybeSingle();
+  if (!e) return { ok: false };
+  const status = e.tentativas >= D5_MAX_TENTATIVAS ? "erro" : "falhou";
+  await db.from("envios_email").update({ status, erro: String(body.erro ?? "").slice(0, 300) }).eq("id", e.id).eq("status", "reservado");
+  return { ok: true, status };
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
@@ -173,6 +334,9 @@ Deno.serve(async (req) => {
     const result = body.action === "fila" ? await fila(body)
       : body.action === "enviar" ? await enviar(body)
       : body.action === "falhou" ? await falhou(body)
+      : body.action === "fila_d5" ? await filaD5(body)
+      : body.action === "enviar_d5" ? await enviarD5(body)
+      : body.action === "falhou_d5" ? await falhouD5(body)
       : { error: "ação inválida" };
     return new Response(JSON.stringify(result), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (e) {
