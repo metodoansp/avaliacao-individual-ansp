@@ -337,15 +337,73 @@ async function falhouD5(body: any) {
   return { ok: true, status };
 }
 
+// ---------- Compras do Bizus de Ouro ----------
+// A planilha "Vendas ANSP" (alimentada pelo Make com Tutory, Hotmart e Hubla) manda, pelo Apps Script da ANSP,
+// só as linhas do Bizus de Ouro. Quem comprou sai das ofertas; o clique em um e-mail até 7 dias antes ganha a compra.
+const APROVADO = /^(pagamento_aprovado|purchase_complete|purchase_approved|invoice\.payment_succeeded|approved|paid)$/i;
+const ESTORNO = /(refund|chargeback|estorn|reembols)/i;
+const ATRIBUICAO_DIAS = 7;
+
+function dataVenda(s: string) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(s ?? "").trim());
+  if (!m) { const d = new Date(s); return isNaN(+d) ? null : d; }
+  return new Date(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T${(m[4] ?? "12").padStart(2, "0")}:${m[5] ?? "00"}:00-03:00`);
+}
+
+// deno-lint-ignore no-explicit-any
+async function vendas(body: any) {
+  const lista = Array.isArray(body.vendas) ? body.vendas.slice(0, 2000) : [];
+  // Último evento de compra ou estorno por e-mail.
+  const porEmail = new Map<string, { ok: boolean; em: Date }>();
+  for (const v of lista) {
+    const email = String(v.email ?? "").trim().toLowerCase();
+    const st = String(v.status ?? "");
+    const em = dataVenda(v.data);
+    if (!email || !em || !/bizus de ouro/i.test(String(v.produto ?? ""))) continue;
+    const ok = APROVADO.test(st) ? true : ESTORNO.test(st) ? false : null;
+    if (ok === null) continue;
+    const atual = porEmail.get(email);
+    if (!atual || em > atual.em) porEmail.set(email, { ok, em });
+  }
+  if (!porEmail.size) return { compradores: 0, atribuidas: 0 };
+  const { data: rows } = await db.from("avaliacoes").select("id,email,comprou,comprou_em").in("email", [...porEmail.keys()]);
+  let compradores = 0, atribuidas = 0;
+  for (const r of rows ?? []) {
+    const v = porEmail.get(String(r.email).toLowerCase())!;
+    if (v.ok && r.comprou !== true) {
+      await db.from("avaliacoes").update({ comprou: true, comprou_em: v.em.toISOString(), email_oferta: false }).eq("id", r.id);
+      compradores++;
+      const desde = new Date(v.em.getTime() - ATRIBUICAO_DIAS * 86_400_000).toISOString();
+      const { data: envs } = await db.from("envios_email").select("id").eq("avaliacao_id", r.id)
+        .not("primeiro_clique_em", "is", null).gte("primeiro_clique_em", desde).lte("primeiro_clique_em", v.em.toISOString())
+        .order("primeiro_clique_em", { ascending: false }).limit(1);
+      if (envs?.length) {
+        await db.from("envios_email").update({ compra_atribuida: true, compra_em: v.em.toISOString() }).eq("id", envs[0].id);
+        atribuidas++;
+      }
+    } else if (!v.ok && r.comprou === true) {
+      await db.from("avaliacoes").update({ comprou: false }).eq("id", r.id);
+      await db.from("envios_email").update({ compra_atribuida: false }).eq("avaliacao_id", r.id);
+    }
+  }
+  return { compradores, atribuidas };
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   try {
     if (req.method === "GET") return await handleGet(url);
     if (req.method !== "POST") return new Response("Método não permitido.", { status: 405 });
-    if (!await roboAutorizado(req)) return new Response(JSON.stringify({ error: "proibido" }), { status: 403 });
     const text = await req.text();
     if (text.length > 8_000_000) return new Response(JSON.stringify({ error: "grande demais" }), { status: 413 });
     const body = JSON.parse(text);
+    if (body.action === "vendas") {
+      // Vem do Apps Script da conta ANSP, identificado pela mesma senha da planilha de backup.
+      const c = await cfg();
+      if (!c.sheets_webhook_secret || body.secret !== c.sheets_webhook_secret) return new Response(JSON.stringify({ error: "proibido" }), { status: 403 });
+      return new Response(JSON.stringify(await vendas(body)), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (!await roboAutorizado(req)) return new Response(JSON.stringify({ error: "proibido" }), { status: 403 });
     const result = body.action === "fila" ? await fila(body)
       : body.action === "enviar" ? await enviar(body)
       : body.action === "falhou" ? await falhou(body)

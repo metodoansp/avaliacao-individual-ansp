@@ -58,3 +58,41 @@ function doPost(e) {
     lock.releaseLock();
   }
 }
+
+/**
+ * Compras do Bizus de Ouro (a cada 10 minutos).
+ * Lê a planilha "Vendas ANSP" (alimentada pelo Make com Tutory, Hotmart e Hubla) e manda ao servidor da avaliação
+ * só as linhas do Bizus de Ouro dos últimos 60 dias: data, produto, status e e-mail. Quem comprou sai das ofertas.
+ * Para ligar: rode uma vez a função instalarGatilhoVendas (menu Executar) e autorize.
+ */
+const VENDAS_PLANILHA = '1sxPsqI8t7Zx0Yfxv0u0ytk7iL7YlIlNTCBLmYEXOblw';
+const ENTREGA_URL = 'https://aaqkaxvqqlbyfodwlyht.supabase.co/functions/v1/entrega';
+
+function enviarVendasBizus() {
+  const aba = SpreadsheetApp.openById(VENDAS_PLANILHA).getSheetByName('Vendas');
+  const linhas = aba.getDataRange().getDisplayValues();
+  const cab = linhas.shift().map((c) => String(c).trim());
+  const col = (n) => cab.indexOf(n);
+  const [iData, iProd, iStatus, iEmail] = ['data_venda', 'produto', 'status', 'email_cliente'].map(col);
+  const limite = Date.now() - 60 * 86400000;
+  const vendas = linhas
+    .filter((l) => /bizus de ouro/i.test(l[iProd]) && l[iEmail])
+    .map((l) => ({ data: l[iData], produto: l[iProd], status: l[iStatus], email: String(l[iEmail]).trim().toLowerCase() }))
+    .filter((v) => {
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v.data);
+      return !m || new Date(+m[3], +m[2] - 1, +m[1]).getTime() >= limite;
+    });
+  if (!vendas.length) return;
+  const segredo = PropertiesService.getScriptProperties().getProperty('SEGREDO');
+  const r = UrlFetchApp.fetch(ENTREGA_URL, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ action: 'vendas', secret: segredo, vendas }),
+  });
+  console.log(r.getResponseCode() + ' ' + r.getContentText());
+}
+
+function instalarGatilhoVendas() {
+  ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === 'enviarVendasBizus').forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('enviarVendasBizus').timeBased().everyMinutes(10).create();
+  enviarVendasBizus();
+}
