@@ -22,5 +22,5 @@ export function montarEtapa(d) {
     primeiro_nome: d.primeiro, sonho: String(d.sonho || '').trim(),
     ponto_critico: p?.[0] ?? '', acao_gratuita: p?.[2] ?? '', protocolo: p?.[3] ?? '',
   };
-  return { ...montarCarta(n, { vars, data: d.data, links: d.links, imgs: d.imgs, temPonto: !!p }), narrativa: ETAPAS[d.etapa] };
+  return { ...montarCarta(n, { vars, data: d.data, links: d.links, imgs: d.imgs, temPonto: !!p, rodape: d.rodape }), narrativa: ETAPAS[d.etapa] };
 }

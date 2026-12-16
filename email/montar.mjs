@@ -42,7 +42,9 @@ export function montarEmail(d) {
   ${p('Aqui é a Camila Quinderé.')}
   ${d.comprou
     ? p('Que bom ter você no Bizus de Ouro! Sua Avaliação Individual ANSP está pronta e estou te enviando o relatório completo em anexo.')
-    : p('Sua Avaliação Individual ANSP está pronta e estou te enviando o relatório completo em anexo.')}
+    : d.lovable
+      ? p('Você fez a Avaliação Individual ANSP e pediu a sua devolutiva. Ela está pronta, e estou te enviando o relatório completo em anexo.')
+      : p('Sua Avaliação Individual ANSP está pronta e estou te enviando o relatório completo em anexo.')}
   ${p('Guarde esse material. Ele representa o momento atual da sua preparação e mostra os pontos que merecem sua atenção a partir de agora.')}
   <p style="margin:0 0 4px">Seu Índice de Preparação Estratégica foi de <b>${esc(d.ipe)} de 100</b>.</p>`;
 
@@ -114,7 +116,7 @@ export function montarEmail(d) {
       : 'Seu relatório individual está anexo a este e-mail. Utilize as orientações gratuitas que recebeu. Quero que essa avaliação já faça diferença na sua preparação.'}
 </td></tr>`;
 
-  const rodape = `Você recebeu este e-mail porque fez a Avaliação Individual ANSP${d.data ? ' em ' + esc(d.data) : ''}${tipo === 'oferta' ? ' e autorizou o contato da ANSP' : ''}.<br>
+  const rodape = `Você recebeu este e-mail porque fez a Avaliação Individual ANSP${d.data ? ' em ' + esc(d.data) : ''}${d.lovable ? ' e pediu a sua devolutiva' : tipo === 'oferta' ? ' e autorizou o contato da ANSP' : ''}.<br>
   ${tipo === 'oferta' && d.links?.sair ? `<a href="${esc(d.links.sair)}" style="color:#f2ede6">Não quero mais receber ofertas</a> · ` : ''}<a href="${PRIVACIDADE}" style="color:#f2ede6">Política de Privacidade</a><br>
   <span style="color:#7a6a62">ANSP · Aprovação Não é Só Papiro · Instagram @camila.quindere</span>`;
 

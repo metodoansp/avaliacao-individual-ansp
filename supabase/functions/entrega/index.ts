@@ -170,7 +170,7 @@ async function fila(_body: any) {
   const preso = new Date(now - 20 * 60_000).toISOString();
   const { data, error } = await db.from("avaliacoes")
     .select("id,codigo,criado_em,nome_completo,concurso,TEM,MAT,PLA,BAN,QUE,REV,HOR,HIS,DOR,FUT,INV,DIS,MOM,MOT,sonho,quem_vence,ipe,email_oferta,comprou,pdf_status,pdf_tentativas,pdf_lease_em,ambiente")
-    .neq("ambiente", "lovable").eq("concluiu", true).lt("pdf_tentativas", MAX_TENTATIVAS)
+    .eq("concluiu", true).lt("pdf_tentativas", MAX_TENTATIVAS)
     .or(`and(pdf_status.eq.aguardando,pdf_solicitado_em.lte.${pronto}),and(pdf_status.eq.gerando,pdf_lease_em.lte.${preso})`)
     .order("pdf_solicitado_em", { ascending: true }).limit(10);
   if (error) throw new Error("fila");
@@ -243,7 +243,8 @@ const COLS_RESPOSTAS = "id,codigo,criado_em,nome_completo,concurso,TEM,MAT,PLA,B
 
 // deno-lint-ignore no-explicit-any
 function elegivelOferta(r: any) {
-  return r.email_oferta === true && r.comprou !== true && !r.descadastro_em && r.consentimento_comercial === true;
+  // oferta_manual_em: lead sem aceite comercial incluído na oferta por decisão da Camila (ex.: avaliações do Lovable de 16/12).
+  return r.email_oferta === true && r.comprou !== true && !r.descadastro_em && (r.consentimento_comercial === true || !!r.oferta_manual_em);
 }
 
 // deno-lint-ignore no-explicit-any
@@ -257,13 +258,13 @@ async function filaEtapa(body: any) {
   let q = bv
     ? db.from("avaliacoes")
       .select(COLS_RESPOSTAS + ",comprou,comprou_em")
-      .eq("concluiu", true).neq("ambiente", "lovable").eq("comprou", true)
+      .eq("concluiu", true).eq("comprou", true)
       .lte("comprou_em", limite).gte("comprou_em", new Date(Date.now() - (DIAS_BV[etapa] + 2) * 86_400_000).toISOString())
       .order("comprou_em", { ascending: true }).limit(200)
     : db.from("avaliacoes")
-    .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial")
-    .eq("concluiu", true).neq("ambiente", "lovable").eq("pdf_status", "enviado")
-    .eq("email_oferta", true).eq("consentimento_comercial", true).is("descadastro_em", null)
+    .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial,oferta_manual_em")
+    .eq("concluiu", true).eq("pdf_status", "enviado")
+    .eq("email_oferta", true).or("consentimento_comercial.eq.true,oferta_manual_em.not.is.null").is("descadastro_em", null)
     .or("comprou.is.null,comprou.eq.false")
     .lte("pdf_solicitado_em", limite)
     .order("pdf_solicitado_em", { ascending: true }).limit(200);
@@ -315,7 +316,7 @@ async function enviarD5(body: any) {
   const { data: e } = await db.from("envios_email").select("*").eq("id", body.envio_id).maybeSingle();
   if (!e || !(e.etapa in DIAS_ETAPA || e.etapa in DIAS_BV) || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
   const bv = e.etapa in DIAS_BV;
-  const { data: r } = await db.from("avaliacoes").select("id,email,email_oferta,comprou,descadastro_em,consentimento_comercial").eq("id", e.avaliacao_id).maybeSingle();
+  const { data: r } = await db.from("avaliacoes").select("id,email,email_oferta,comprou,descadastro_em,consentimento_comercial,oferta_manual_em").eq("id", e.avaliacao_id).maybeSingle();
   // Confere de novo na hora do envio: pode ter comprado ou se descadastrado depois da reserva.
   if (!r || (bv ? r.comprou !== true : !elegivelOferta(r))) {
     await db.from("envios_email").update({ status: "cancelado", erro: "não elegível no envio" }).eq("id", e.id);

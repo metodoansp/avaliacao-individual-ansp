@@ -22,5 +22,5 @@ export function codigoDia5(c, A) {
 export function montarDia5(d) {
   const n = NARRATIVAS[d.codigo];
   if (!n) throw new Error(`narrativa desconhecida: ${d.codigo}`);
-  return { ...montarCarta(n, { vars: { primeiro_nome: d.primeiro }, data: d.data, links: d.links, imgs: d.imgs }), narrativa: d.codigo };
+  return { ...montarCarta(n, { vars: { primeiro_nome: d.primeiro }, data: d.data, links: d.links, imgs: d.imgs, rodape: d.rodape }), narrativa: d.codigo };
 }

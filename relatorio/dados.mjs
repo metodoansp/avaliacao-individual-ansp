@@ -17,11 +17,13 @@ const UNICAS = ['TEM', 'MAT', 'PLA', 'BAN', 'QUE', 'REV', 'HOR', 'HIS', 'DOR', '
 export function respostasDaLinha(r) {
   const A = { CON: r.concurso || '', SON: r.sonho || '', JUN: r.quem_vence || '' };
   for (const k of UNICAS) {
-    const i = LETRAS.indexOf(String(r[k] ?? ''));
+    // Linhas vindas do Lovable guardam "TEM_C" no lugar de "C" (mesmas perguntas e pontuação).
+    const i = LETRAS.indexOf(String(r[k] ?? '').replace(/^[A-Z]+_/, ''));
     if (i < 0) throw new Error(`resposta ${k} inválida`);
     A[k] = i;
   }
-  A.MOT = (r.MOT || []).map(l => LETRAS.indexOf(l)).filter(i => i >= 0);
+  const MOT_LOVABLE = { MOT_EST: 'A', MOT_LIC: 'B', MOT_JOR: 'C', MOT_FER: 'D', MOT_FAR: 'E' };
+  A.MOT = (r.MOT || []).map(l => LETRAS.indexOf(MOT_LOVABLE[l] || l)).filter(i => i >= 0);
   return A;
 }
 

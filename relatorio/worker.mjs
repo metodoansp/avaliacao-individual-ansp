@@ -67,7 +67,7 @@ for (const r of itens) {
     const e = montarEmail({
       nome: r.nome_completo, primeiro, concurso: r.concurso, codigo: r.codigo, ipe: c.total, faixa: c.zone,
       destaque: c.highlight, prioridades: c.items.map(d => [d[0], d[2], d[3]]), sonho: r.sonho,
-      data: dataCurta(r.criado_em), comprou: r.comprou === true, oferta,
+      data: dataCurta(r.criado_em), comprou: r.comprou === true, oferta, lovable: r.ambiente === 'lovable',
       links: { oferta: r.link_oferta, sair: r.link_sair },
     });
     const res = await api({ action: 'enviar', id: r.id, assunto: e.assunto, html: e.html, texto: e.texto, arquivo: e.arquivo, pdf: Buffer.from(pdf).toString('base64') });
@@ -92,6 +92,7 @@ async function sequencia(etapa) {
       const c = calcular(A);
       const primeiro = String(r.nome_completo).trim().split(/\s+/)[0];
       const links = { oferta: r.link_oferta, sair: r.link_sair, abertura: r.link_abertura };
+      const rodape = r.ambiente === 'lovable' ? `Você recebeu este e-mail porque fez a Avaliação Individual ANSP em ${dataCurta(r.criado_em)} e pediu a sua devolutiva.` : undefined;
       if (etapa.startsWith('d') && etapa !== 'd5' && !etapaSeAplica(etapa, c, r.sonho)) {
         await api({ action: 'pular_etapa', envio_id: r.envio_id, motivo: etapa === 'd1' ? 'sem ponto de atenção' : 'sem sonho' });
         console.log(`${r.codigo}: ${etapa} pulado`);
@@ -100,8 +101,8 @@ async function sequencia(etapa) {
       const e = etapa.startsWith('bv')
         ? montarBoasVindas({ etapa, primeiro, c, data: dataCurta(r.criado_em), links: { oferta: r.link_oferta, abertura: r.link_abertura } })
         : etapa === 'd5'
-        ? montarDia5({ primeiro, codigo: codigoDia5(c, A), data: dataCurta(r.criado_em), links })
-        : montarEtapa({ etapa, primeiro, c, sonho: r.sonho, data: dataCurta(r.criado_em), links });
+        ? montarDia5({ primeiro, codigo: codigoDia5(c, A), data: dataCurta(r.criado_em), links, rodape })
+        : montarEtapa({ etapa, primeiro, c, sonho: r.sonho, data: dataCurta(r.criado_em), links, rodape });
       const res = await api({ action: 'enviar_etapa', envio_id: r.envio_id, narrativa: e.narrativa, assunto: e.assunto, html: e.html, texto: e.texto });
       if (res.ok) { ok++; console.log(`${r.codigo}: ${etapa} enviado (${e.narrativa})`); }
       else { falhas++; console.log(`${r.codigo}: ${etapa} não enviado (${res.motivo})`); }
