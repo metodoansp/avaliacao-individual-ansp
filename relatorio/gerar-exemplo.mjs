@@ -1,0 +1,27 @@
+import fs from 'node:fs'; import vm from 'node:vm';
+import { createRequire } from 'node:module';
+const require = createRequire('/tmp/pwtest/');
+const { chromium } = require('playwright-core');
+const h = fs.readFileSync('/home/user/avaliacao-individual-ansp/index.html','utf8');
+let s = h.slice(h.lastIndexOf('<script>')+8, h.lastIndexOf('</script>')).replace(/report\('sampleReport'.*$/s,'');
+const ctx = { document:{}, window:{}, navigator:{}, location:{search:''}, sessionStorage:{getItem(){return null},setItem(){}}, URLSearchParams };
+vm.createContext(ctx); vm.runInContext(s.replace(/\b(const|let) /g,'var '), ctx);
+const A = {CON:'Polícia Penal de Pernambuco',TEM:2,MAT:2,PLA:1,BAN:1,QUE:1,REV:0,HOR:1,HIS:1,DOR:0,FUT:1,SON:'Dar uma vida mais tranquila para minha família e conquistar minha farda.',JUN:'Minha mãe',INV:1,MOT:[0,1],DIS:1,MOM:1};
+ctx.A = A; vm.runInContext('A=globalThis.A', ctx);
+const c = vm.runInContext('compute()', ctx);
+const D = ctx.D, keys = ctx.keys;
+const zone = c.total<50?'Preparação sem direcionamento':c.total<75?'Base incompleta':'Ajuste fino';
+const detail = keys.map((k,j)=> c.v[j]===20 ? 'Hábito consolidado. Continue acompanhando os resultados e refinando a estratégia.' : D[k+'_'+'ABCDE'[A[k]]][1]);
+const report = { name:'Mariana Silva', contest:A.CON, code:'AV-7K3P', date:'16 de dezembro de 2026', total:c.total, v:c.v, order:c.order, zone,
+  highlight:c.x, items:c.order.map(j=>D[keys[j]+'_'+'ABCDE'[A[keys[j]]]]), detail, dream:A.SON.replace(/\.$/,''), offer:true, bought:false, offerUrl:'#checkout' };
+const b = await chromium.launch({ executablePath:'/usr/bin/google-chrome', args:['--no-sandbox'] });
+const p = await b.newPage();
+await p.addInitScript(r => { window.REPORT = r; }, report);
+await p.goto('file:///home/user/avaliacao-individual-ansp/relatorio/template.html');
+await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready);
+await p.pdf({ path:'/mnt/project-files/avaliacao-individual-ansp/relatorio-exemplo-mariana.pdf', format:'A4', printBackground:true, preferCSSPageSize:true });
+await p.setViewportSize({width:794,height:1123});
+const pages = await p.$$('.page');
+for (let k=0;k<pages.length;k++) await pages[k].screenshot({ path:`/tmp/shots/pdf-p${k+1}.png` });
+console.log('pages', pages.length, 'IPE', c.total, c.order);
+await b.close();

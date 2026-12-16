@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório Individual ANSP</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Relatório individual ANSP — 5 páginas A4. Mesma identidade da avaliação aprovada. */
+@page{size:A4;margin:0}
+:root{--ink:#1a1210;--red:#c0392b;--deep:#922b21;--cream:#f2ede6;--white:#fdfaf7;--muted:#bda99f;--line:#bba89b}
+*{box-sizing:border-box}
+body{margin:0;font:11pt/1.6 'DM Sans',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;padding:22mm 20mm 20mm}
+.page:last-child{page-break-after:auto}
+.light{background:var(--cream)}
+.dark{background:#130e0c;color:var(--white)}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.03em;line-height:1.08;margin:0 0 12px}
+h1{font-size:46pt}h2{font-size:26pt}h3{font-size:15pt}
+p{margin:0 0 10px}
+.eyebrow{font-size:7.5pt;letter-spacing:.21em;font-weight:700;text-transform:uppercase;color:var(--deep);margin-bottom:10px}
+.dark .eyebrow{color:#e98374}
+.brand{font:700 26pt 'Playfair Display',Georgia,serif;letter-spacing:-.06em;line-height:1}
+.brand small{font:600 6.5pt 'DM Sans',Arial;letter-spacing:.16em;display:block;color:#d1b8ad;margin-top:4px}
+.foot{position:absolute;left:20mm;right:20mm;bottom:10mm;display:flex;justify-content:space-between;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:#8a7368;border-top:1px solid #d9c7b9;padding-top:6px}
+.dark .foot{border-color:#ffffff22;color:#a88f84}
+.quote{border-left:3px solid var(--red);padding:4px 0 4px 16px;font:600 15pt/1.3 'Playfair Display',Georgia}
+em{font-style:normal;color:#ef8172}
+/* Capa */
+.cover{padding:0;display:grid;grid-template-rows:auto 1fr}
+.cover .top{padding:18mm 20mm 0;display:flex;justify-content:space-between;align-items:flex-start;z-index:2;position:relative}
+.cover .tag{font-size:7.5pt;letter-spacing:.21em;font-weight:700;color:#e98374;text-transform:uppercase;text-align:right}
+.cover .photo{position:absolute;right:-8mm;bottom:0;height:205mm;width:130mm}
+.cover .photo img{width:100%;height:100%;object-fit:contain;object-position:right bottom}
+.cover .photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000 0%,transparent 35%),linear-gradient(0deg,#000 0%,transparent 25%),linear-gradient(180deg,#000 0%,transparent 22%)}
+.cover .copy{position:absolute;left:20mm;top:62mm;width:112mm;z-index:2}
+.cover h1{font-size:44pt;margin-bottom:18px}
+.cover .for{margin-top:26mm;border-top:1px solid #ffffff33;padding-top:12px;width:96mm}
+.cover .name{font:700 22pt 'Playfair Display',Georgia;letter-spacing:-.03em;margin:4px 0 6px}
+.cover .meta{color:#e0d2ca;font-size:10pt}
+.cover .sign{position:absolute;left:20mm;bottom:20mm;z-index:2;font-size:9pt;color:#e0d2ca}
+.cover .sign b{display:block;font:600 13pt 'Playfair Display',Georgia;color:var(--white)}
+/* Índice */
+.score-row{display:flex;gap:10mm;align-items:stretch;margin:6mm 0}
+.card{background:#211613;color:var(--white);border:1px solid #896458;padding:9mm 9mm 7mm;box-shadow:8px 9px 0 #922b2127}
+.score{font:700 50pt/1 'Playfair Display',Georgia}.score small{font:400 13pt 'DM Sans';color:var(--muted)}
+.zone{display:inline-block;margin-top:8px;border:1px solid #a98e80;padding:3px 10px;font-size:8.5pt;color:#f2d8cc}
+.card svg{width:100%;display:block;margin:2mm auto 1mm;max-height:82mm}
+.bars{display:grid;gap:7px}.bar-label{display:flex;justify-content:space-between;font-size:9pt}
+.track{height:4px;background:#55382f;margin-top:3px}.fill{height:100%;background:#e06e5e}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:6mm}
+.kpi{border-top:1px solid var(--line);padding-top:8px}.kpi strong{font:700 22pt 'Playfair Display',Georgia;color:var(--deep);display:block}
+.note{font-size:8pt;color:#69534a}
+/* Hábitos */
+.habit{display:grid;grid-template-columns:34mm 1fr 24mm;gap:5mm;border-top:1px solid var(--line);padding:9px 0;align-items:start}
+.habit h3{font-size:13pt;margin:0}.habit .pts{font:700 16pt 'Playfair Display',Georgia;color:var(--deep);text-align:right}
+.habit .status{font-size:7.5pt;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#7c352b;margin-bottom:3px}
+.habit p{font-size:9.5pt;margin:0}
+.attention{margin-top:7mm;background:#211613;color:var(--white);padding:8mm 9mm}
+.attention h3{font-size:15pt;line-height:1.3}
+/* Prioridades */
+.prio{border-top:1px solid var(--line);padding:9px 0 6px}
+.prio .num{color:var(--deep);font-size:8pt;letter-spacing:.15em;font-weight:700;text-transform:uppercase}
+.prio h3{font-size:17pt;margin:3px 0 6px}.prio p{font-size:10pt;margin-bottom:5px}
+.prio .proto{font-size:8.5pt;color:#7c352b;font-weight:700}
+.route{border-left:2px solid var(--red);padding:8px 14px;background:#ead8ce;margin-top:6mm;font-size:9.5pt}
+/* Sonho e oferta */
+.dream{margin-bottom:5mm}
+.dream .lead{font-size:10pt;color:#e0d2ca;margin-bottom:6px}
+.dream h2{font-size:18pt;margin:4mm 0 3mm}
+.offer{display:grid;grid-template-columns:1fr 58mm;gap:9mm;border-top:1px solid #7c352b;padding-top:7mm}
+.offer h2{font-size:19pt}
+.features{list-style:none;padding:0;margin:4mm 0}.features li{padding:3px 0;border-bottom:1px solid #ffffff20;font-size:9.5pt}
+.features li:before{content:'✓';color:#ef8172;margin-right:9px}
+.price{font:700 34pt/1 'Playfair Display',Georgia;letter-spacing:-.05em;margin:3mm 0 1mm}
+.perday{font:700 15pt 'Playfair Display',Georgia;color:#ef8172}
+.btn{display:inline-block;background:var(--red);color:#fff;padding:11px 16px;font:700 9.5pt 'DM Sans';text-decoration:none;border-radius:4px;margin-top:4mm;letter-spacing:.04em;text-transform:uppercase}
+.book{background:#922b21;aspect-ratio:.73;padding:7mm;color:var(--white);box-shadow:6px 5px 0 #e3d6c8,8px 7px 0 #81352b;border-left:6px solid #652016;display:flex;flex-direction:column;justify-content:space-between}
+.book h2{font-size:24pt;line-height:.98;margin:0}.book .eyebrow{color:#f5c9bb}
+.fine{font-size:7.5pt;color:#a88f84;margin-top:3mm}
+.ps{margin-top:4mm;font-size:8pt;color:#e0d2ca;border-top:1px solid #ffffff22;padding-top:4mm}
+</style>
+</head>
+<body>
+<div id="report"></div>
+<script>
+// Dados preenchidos pelo gerador (Apps Script ou servidor). Exemplo fictício abaixo para a prévia.
+const R = window.REPORT;
+const names = ["Planejamento","Banca","Questões","Material","Revisão"];
+const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function radar(v){const point=(j,r)=>{let a=-Math.PI/2+j*Math.PI*2/5;return [170+94*r*Math.cos(a),132+94*r*Math.sin(a)]};let poly=r=>names.map((_,j)=>point(j,r).join(',')).join(' ');return `<svg viewBox="0 0 340 278">${[.2,.4,.6,.8,1].map(r=>`<polygon points="${poly(r)}" fill="none" stroke="#9a7466" stroke-opacity=".5"/>`).join('')}${names.map((_,j)=>`<line x1="170" y1="132" x2="${point(j,1)[0]}" y2="${point(j,1)[1]}" stroke="#9a7466" stroke-opacity=".4"/>`).join('')}<polygon points="${v.map((x,j)=>point(j,x/20).join(',')).join(' ')}" fill="#c0392b" fill-opacity=".42" stroke="#f08070" stroke-width="2.5"/>${v.map((x,j)=>`<circle cx="${point(j,x/20)[0]}" cy="${point(j,x/20)[1]}" r="4" fill="#fdfaf7"/>`).join('')}<g fill="#f2ede6" font-size="10" font-family="DM Sans, Arial" text-anchor="middle"><text x="170" y="18">PLANEJAMENTO</text><text x="292" y="94">BANCA</text><text x="253" y="236">QUESTÕES</text><text x="87" y="236">MATERIAL</text><text x="45" y="94">REVISÃO</text></g></svg>`}
+const status = (j, x) => x === 20 ? 'Ponto forte' : R.order.includes(j) ? 'Prioridade de melhoria' : x >= 14 ? 'Bom desenvolvimento' : 'Precisa de ajustes';
+const foot = n => `<div class="foot"><span>Relatório individual · ${esc(R.code)}</span><span>Método ANSP · ${n}/5</span></div>`;
+
+document.getElementById('report').innerHTML = `
+<section class="page dark cover" style="background:#000">
+  <div class="top"><div class="brand">ANSP<small>APROVAÇÃO NÃO É SÓ PAPIRO</small></div><div class="tag">Relatório individual<br>${esc(R.date)}</div></div>
+  <div class="photo"><img src="camila.jpg" alt=""></div>
+  <div class="copy">
+    <div class="eyebrow">Inteligência estratégica de preparação</div>
+    <h1>Raio X da sua <em>preparação.</em></h1>
+    <div class="for"><div class="eyebrow">Preparado para</div><div class="name">${esc(R.name)}</div>
+    <div class="meta">Concurso: ${esc(R.contest)}<br>Avaliação individual · ${esc(R.code)}</div></div>
+  </div>
+  <div class="sign"><b>Camila Quinderé</b>Aprovação Não é Só Papiro</div>
+</section>
+
+<section class="page light">
+  <div class="eyebrow">Seu resultado</div>
+  <h2>Índice de Preparação Estratégica</h2>
+  <p>O índice soma os cinco hábitos que a avaliação analisa separadamente: planejamento, banca, questões, material e revisão. Cada hábito vale até 20 pontos.</p>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #ffffff22;padding-bottom:5mm">
+      <div><div class="eyebrow" style="color:#cdb5a9">Índice de preparação estratégica</div><div class="score">${R.total}<small>/100</small></div><span class="zone">${esc(R.zone)}</span></div>
+      <div style="text-align:right;font-size:8pt;color:#cdb5a9;letter-spacing:.13em">17/17 PERGUNTAS<br>5 HÁBITOS</div>
+    </div>
+    ${radar(R.v)}
+    <div class="bars">${names.map((n,j)=>`<div><div class="bar-label"><span>${n}</span><span>${R.v[j]}/20</span></div><div class="track"><div class="fill" style="width:${R.v[j]*5}%"></div></div></div>`).join('')}</div>
+  </div>
+  <p class="note" style="margin-top:6mm">O índice mede hábitos de preparação, não a probabilidade de aprovação.</p>
+  ${foot(2)}
+</section>
+
+<section class="page light">
+  <div class="eyebrow">Sua preparação em detalhes</div>
+  <h2>Os cinco hábitos</h2>
+  ${names.map((n,j)=>{const d=R.detail[j];return `<div class="habit"><h3>${n}</h3><div><div class="status">${status(j,R.v[j])}</div><p>${esc(d)}</p></div><div class="pts">${R.v[j]}/20</div></div>`}).join('')}
+  <div class="attention"><div class="eyebrow">O que mais chamou atenção</div><h3>${esc(R.highlight)}</h3></div>
+  ${foot(3)}
+</section>
+
+<section class="page light">
+  <div class="eyebrow">Suas prioridades de melhoria</div>
+  <h2>Por onde começar</h2>
+  ${R.items.length ? R.items.map((d,j)=>`<div class="prio"><div class="num">0${j+1} · ${names[R.order[j]]}</div><h3>${esc(d[0])}</h3><p><strong>O que isso custa:</strong> ${esc(d[1])}</p><p><strong>Faça isso esta semana:</strong> ${esc(d[2])}</p><div class="proto">No Bizus de Ouro: ${esc(d[3])}</div></div>`).join('')
+    : `<div class="prio"><h3>Sua base está forte.</h3><p>Nenhum dos cinco hábitos ficou abaixo do máximo. Continue acompanhando o desempenho e refinando sua estratégia.</p></div>`}
+  <div class="route"><strong>Use estas orientações desde já.</strong> Elas são gratuitas e já podem fazer diferença na sua preparação desta semana.</div>
+  ${foot(4)}
+</section>
+
+<section class="page dark" style="padding-top:16mm">
+  <div class="dream">
+    <div class="eyebrow">Volte ao que você nos disse</div>
+    <p class="lead">Você disse que a sua aprovação significa:</p>
+    <div class="quote">“${esc(R.dream)}”</div>
+    <h2>Esse sonho está nas suas prioridades ou continua apenas nas suas palavras?</h2>
+    <p class="lead">Porque existe uma diferença entre querer muito uma coisa e tomar decisões que aproximam você dela. Hoje você descobriu o que precisa melhorar. A partir de agora, continuar estudando da mesma maneira também é uma escolha.</p>
+    <p class="lead"><strong>O que você vai fazer de diferente?</strong></p>
+  </div>
+  ${R.offer ? `
+  <div class="offer">
+    <div>
+      <div class="eyebrow">Transforme seu diagnóstico em ação</div>
+      <h2>Você não precisa descobrir sozinho como corrigir sua preparação.</h2>
+      <ul class="features"><li>Planejamento estratégico</li><li>Direcionamento por banca</li><li>Análise de desempenho em questões</li><li>Utilização inteligente de materiais</li><li>Revisão orientada pelo desempenho</li><li>Plano de execução de 30 dias</li></ul>
+      ${R.items.length ? `<p style="font-size:9.5pt">Pelo seu resultado, comece por: <strong>${esc(R.items[0][3])}</strong></p>` : ''}
+      <div style="font-size:9pt;color:#e0d2ca">30 dias de direcionamento por</div>
+      <div class="perday">Menos de R$ 0,50 por dia</div>
+      <div class="price">R$ 14,90</div>
+      <div style="font-size:9pt">Pagamento único. Sem mensalidade.</div>
+      <a class="btn" href="${esc(R.offerUrl)}">Quero transformar meu diagnóstico em ação</a>
+      <div class="fine">Valor equivalente a aproximadamente R$ 0,497 por dia, considerando os 30 dias do plano de ação.</div>
+    </div>
+    <div><div class="book"><div><div class="eyebrow">Camila Quinderé</div><h2>BIZUS<br>DE OURO</h2><p style="font-size:9pt;margin-top:6px">Seu plano de evolução nos estudos.</p></div><div style="font-size:7pt;letter-spacing:.13em;color:#f5c9bb">MÉTODO ANSP</div></div></div>
+  </div>` : `
+  <div class="offer" style="display:block">
+    <div class="eyebrow">${R.bought ? 'Seu Bizus de Ouro' : 'Seu próximo passo'}</div>
+    <h2>${R.bought ? 'Comece pelos protocolos indicados para você.' : 'Comece esta semana pelas ações da página 4.'}</h2>
+    ${R.bought && R.items.length ? `<p>No seu Bizus de Ouro, siga esta ordem: ${R.items.map(d=>esc(d[3])).join(' · ')}.</p>` : ''}
+  </div>`}
+  ${R.offer ? `<div class="ps">Mesmo que você decida não adquirir o Bizus de Ouro agora, utilize as orientações gratuitas que recebeu. Quero que essa avaliação já faça diferença na sua preparação. <b>Camila Quinderé</b> · Policial · 7x aprovada em concursos públicos</div>` : `<div class="ps"><b>Camila Quinderé</b> · Policial · 7x aprovada em concursos públicos</div>`}
+  ${foot(5)}
+</section>`;
+</script>
+</body>
+</html>
