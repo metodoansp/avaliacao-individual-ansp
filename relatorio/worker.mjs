@@ -1,0 +1,67 @@
+// Robô de entrega (roda no GitHub Actions a cada 5 minutos).
+// 1. Pede ao servidor quem concluiu a avaliação há mais de 30 minutos e ainda não recebeu o PDF.
+// 2. Gera o relatório de 5 páginas com o template aprovado e monta o e-mail.
+// 3. Devolve PDF + e-mail ao servidor, que envia pelo Gmail. Nenhum dado pessoal fica salvo aqui.
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { respostasDaLinha, calcular, dataBR, dataCurta } from './dados.mjs';
+import { montarEmail } from '../email/montar.mjs';
+
+const require = createRequire(path.join(process.cwd(), '/'));
+const { chromium } = require('playwright-core');
+
+const URL_ = process.env.WORKER_URL;
+const KEY = process.env.WORKER_KEY;
+if (!URL_ || !KEY) { console.error('WORKER_URL e WORKER_KEY são obrigatórios'); process.exit(1); }
+const TEMPLATE = 'file://' + path.resolve(path.dirname(new URL(import.meta.url).pathname), 'template.html');
+
+async function api(body) {
+  const r = await fetch(URL_, { method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-key': KEY }, body: JSON.stringify(body) });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`servidor ${r.status}: ${t.slice(0, 200)}`);
+  return JSON.parse(t);
+}
+
+const { itens } = await api({ action: 'fila' });
+console.log(`na fila: ${itens.length}`);
+if (!itens.length) process.exit(0);
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+let ok = 0, falhas = 0;
+for (const r of itens) {
+  try {
+    const A = respostasDaLinha(r);
+    const c = calcular(A);
+    const primeiro = String(r.nome_completo).trim().split(/\s+/)[0];
+    const oferta = r.email_oferta === true && r.comprou !== true;
+    const report = {
+      name: r.nome_completo, contest: r.concurso, code: r.codigo, date: dataBR(r.criado_em), total: c.total, v: c.v, order: c.order,
+      zone: c.zone, highlight: c.highlight, items: c.items, detail: c.detail, dream: String(r.sonho || '').replace(/[.!\s]+$/, ''),
+      offer: oferta, bought: r.comprou === true, offerUrl: r.link_oferta,
+    };
+    const page = await browser.newPage();
+    await page.addInitScript(x => { window.REPORT = x; }, report);
+    await page.goto(TEMPLATE);
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+    await page.close();
+
+    const e = montarEmail({
+      nome: r.nome_completo, primeiro, concurso: r.concurso, codigo: r.codigo, ipe: c.total, faixa: c.zone,
+      destaque: c.highlight, prioridades: c.items.map(d => [d[0], d[2], d[3]]), sonho: r.sonho,
+      data: dataCurta(r.criado_em), comprou: r.comprou === true, oferta,
+      links: { oferta: r.link_oferta, sair: r.link_sair },
+    });
+    const res = await api({ action: 'enviar', id: r.id, assunto: e.assunto, html: e.html, texto: e.texto, arquivo: e.arquivo, pdf: Buffer.from(pdf).toString('base64') });
+    if (res.ok) { ok++; console.log(`${r.codigo}: enviado (${e.tipo})`); }
+    else { falhas++; console.log(`${r.codigo}: não enviado (${res.motivo})`); }
+  } catch (err) {
+    falhas++;
+    console.log(`${r.codigo}: erro ${err.message}`);
+    try { await api({ action: 'falhou', id: r.id, erro: err.message }); } catch { /* volta sozinho depois de 20 min */ }
+  }
+}
+await browser.close();
+console.log(`enviados: ${ok} · falhas: ${falhas}`);
+if (falhas && !ok) process.exit(1);
