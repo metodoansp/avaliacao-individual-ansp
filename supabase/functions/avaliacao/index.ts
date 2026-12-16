@@ -9,7 +9,7 @@ const TERMO_VERSAO = "2026-12-16-v1";
 const FINALIDADE_DEVOLUTIVA = "Gerar, guardar e enviar a devolutiva individual da avaliação";
 const FINALIDADE_COMERCIAL = "Contato comercial da ANSP sobre produtos e mentoria (WhatsApp, e-mail, Instagram)";
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://metodoansp.github.io").split(",").map((s) => s.trim());
-const AMBIENTE = Deno.env.get("AMBIENTE") ?? "teste";
+const AMBIENTE = Deno.env.get("AMBIENTE") ?? "producao";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
