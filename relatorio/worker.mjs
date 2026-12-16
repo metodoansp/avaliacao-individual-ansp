@@ -8,6 +8,7 @@ import { respostasDaLinha, calcular, dataBR, dataCurta } from './dados.mjs';
 import { montarEmail } from '../email/montar.mjs';
 import { montarDia5, codigoDia5 } from '../email/dia5/montar.mjs';
 import { montarEtapa, etapaSeAplica } from '../email/sequencia/montar.mjs';
+import { montarBoasVindas } from '../email/boasvindas/montar.mjs';
 
 const require = createRequire(path.join(process.cwd(), '/'));
 const { chromium } = require('playwright-core');
@@ -37,7 +38,7 @@ let ok = 0, falhas = 0;
 const { itens } = await api({ action: 'fila' });
 console.log(`PDF na fila: ${itens.length}`);
 if (itens.length) await entregarPdfs(itens);
-for (const etapa of ['d1', 'd3', 'd5', 'd7']) await sequencia(etapa);
+for (const etapa of ['bv0', 'bv3', 'd1', 'd3', 'd5', 'd7']) await sequencia(etapa);
 try { const p = await api({ action: 'planilha' }); console.log(`planilha: ${p.copiadas} linha(s)`); } catch (e) { console.log(`planilha: ${e.message}`); }
 console.log(`enviados: ${ok} · falhas: ${falhas}`);
 if (falhas && !ok) process.exit(1);
@@ -91,12 +92,14 @@ async function sequencia(etapa) {
       const c = calcular(A);
       const primeiro = String(r.nome_completo).trim().split(/\s+/)[0];
       const links = { oferta: r.link_oferta, sair: r.link_sair, abertura: r.link_abertura };
-      if (etapa !== 'd5' && !etapaSeAplica(etapa, c, r.sonho)) {
+      if (etapa.startsWith('d') && etapa !== 'd5' && !etapaSeAplica(etapa, c, r.sonho)) {
         await api({ action: 'pular_etapa', envio_id: r.envio_id, motivo: etapa === 'd1' ? 'sem ponto de atenção' : 'sem sonho' });
         console.log(`${r.codigo}: ${etapa} pulado`);
         continue;
       }
-      const e = etapa === 'd5'
+      const e = etapa.startsWith('bv')
+        ? montarBoasVindas({ etapa, primeiro, c, data: dataCurta(r.criado_em), links: { oferta: r.link_oferta, abertura: r.link_abertura } })
+        : etapa === 'd5'
         ? montarDia5({ primeiro, codigo: codigoDia5(c, A), data: dataCurta(r.criado_em), links })
         : montarEtapa({ etapa, primeiro, c, sonho: r.sonho, data: dataCurta(r.criado_em), links });
       const res = await api({ action: 'enviar_etapa', envio_id: r.envio_id, narrativa: e.narrativa, assunto: e.assunto, html: e.html, texto: e.texto });

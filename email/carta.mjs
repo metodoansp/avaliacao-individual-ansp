@@ -24,7 +24,7 @@ export function lerBlocos(arquivo) {
 }
 
 /**
- * n = bloco; d = { vars: {primeiro_nome, ...}, data, links: { oferta, sair, abertura }, imgs, temPonto }
+ * n = bloco; d = { vars: {primeiro_nome, ...}, data, links: { oferta, sair, abertura }, imgs, temPonto, rodape? }
  * Devolve { html, assunto, texto }.
  */
 export function montarCarta(n, d) {
@@ -36,7 +36,7 @@ export function montarCarta(n, d) {
     .map(t => t.replace(/^[?!]ponto /, ''));
   const html1 = t => {
     const s = troca(t);
-    if (/^\[\[[\s\S]*\]\]$/.test(s)) return `<div style="background:#f2ede6;border-left:3px solid #c0392b;border-radius:6px;padding:14px 18px;margin:0 0 18px;font-weight:700;color:#922b21">${esc(s.slice(2, -2))}</div>`;
+    if (/^\[\[[\s\S]*\]\]$/.test(s)) return `<div style="background:#f2ede6;border-left:3px solid #c0392b;border-radius:6px;padding:14px 18px;margin:0 0 18px;font-weight:700;color:#922b21">${esc(s.slice(2, -2)).replace(/\n/g, '<br>')}</div>`;
     if (s.startsWith('> ')) return `<div style="font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:21px;line-height:1.45;color:#1a1210;border-left:3px solid #c0392b;padding:2px 0 2px 18px;margin:0 0 20px">“${esc(s.slice(2).replace(/[.!\s]+$/, ''))}”.</div>`;
     return `<p style="margin:0 0 18px">${esc(s)}</p>`;
   };
@@ -73,7 +73,7 @@ export function montarCarta(n, d) {
         </td></tr></table>
     </td></tr>
     <tr><td class="rod" style="background:#1a1210;padding:24px 48px;${F};font-size:12px;line-height:1.7;color:#bda99f">
-      Você recebeu este e-mail porque fez a Avaliação Individual ANSP${d.data ? ' em ' + esc(d.data) : ''} e autorizou o contato da ANSP.<br>
+      ${d.rodape ? esc(d.rodape) : `Você recebeu este e-mail porque fez a Avaliação Individual ANSP${d.data ? ' em ' + esc(d.data) : ''} e autorizou o contato da ANSP.`}<br>
       ${d.links?.sair ? `<a href="${esc(d.links.sair)}" style="color:#f2ede6">Não quero mais receber ofertas</a> · ` : ''}<a href="${PRIVACIDADE}" style="color:#f2ede6">Política de Privacidade</a><br>
       <span style="color:#7a6a62">ANSP · Aprovação Não é Só Papiro · Instagram @camila.quindere</span>
     </td></tr>

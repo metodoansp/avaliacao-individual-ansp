@@ -1,0 +1,62 @@
+Boas-vindas de quem comprou o Bizus de Ouro (rascunho para validação da Camila).
+BV0 sai logo depois que a compra aparece na planilha de vendas. BV3 sai 3 dias depois da compra.
+Regras do modelo: [[texto]] vira um quadro em destaque; [TEXTO] é o botão.
+Linhas com "?ponto " só aparecem para quem tem ponto de atenção; com "!ponto ", só para quem não tem.
+
+=== BV0
+ASSUNTO: {{primeiro_nome}}, agora o seu diagnóstico vira ação.
+Oi, {{primeiro_nome}}!
+
+Que alegria ter você no Bizus de Ouro.
+
+Você fez uma coisa que pouca gente faz: olhou para a própria preparação com sinceridade e decidiu agir.
+
+Agora quero te ajudar a começar do jeito certo.
+
+O seu acesso está no botão abaixo. Entre com o mesmo e-mail que você usou na compra.
+
+[ACESSAR MEU BIZUS DE OURO]
+
+Antes de abrir tudo, um conselho de quem já passou por isso: não tente aplicar todos os protocolos na mesma semana.
+
+Ninguém sustenta algo muito difícil por muito tempo.
+
+?ponto Pelo resultado da sua avaliação, esta é a ordem que eu seguiria no seu lugar:
+
+?ponto [[{{lista_protocolos}}]]
+
+?ponto Comece pelo primeiro. Só passe para o próximo quando ele já fizer parte da sua rotina.
+
+!ponto A sua avaliação mostrou uma preparação bem estruturada. Leia os protocolos e comece por aquele que trata do hábito em que você sente mais dificuldade hoje.
+
+O seu Raio X continua valendo. Volte a ele sempre que quiser medir a sua evolução.
+
+Se tiver qualquer dúvida, é só responder este e-mail.
+
+Bora fazer esse sonho caber na sua vida?
+
+=== BV3
+ASSUNTO: {{primeiro_nome}}, como estão os seus primeiros dias no Bizus de Ouro?
+Oi, {{primeiro_nome}}!
+
+Já faz três dias que você entrou no Bizus de Ouro, e eu quero saber como está sendo.
+
+Nessa fase, muita gente cai em uma de duas armadilhas.
+
+A primeira é ainda não ter aberto o material, esperando a semana perfeita para começar.
+
+A segunda é abrir tudo e tentar mudar a rotina inteira de uma vez.
+
+Se você está na primeira: a semana perfeita não vai chegar. Abra hoje o primeiro protocolo e faça só a primeira ação.
+
+?ponto O seu primeiro protocolo é:
+
+?ponto [[{{protocolo}}]]
+
+Se você está na segunda: volte um passo. Um hábito bem feito vale mais do que cinco começados.
+
+[CONTINUAR MEU BIZUS DE OURO]
+
+E se você já está aplicando, me conta! Responda este e-mail dizendo qual foi a primeira mudança que você fez na sua rotina.
+
+Prova não pode ser surpresa. Precisa ser confirmação.

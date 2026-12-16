@@ -90,6 +90,8 @@ async function linkEnvio(a: "go" | "sair" | "ab", envioId: string) {
 
 function destinoCheckout(narrativa?: string | null, etapa?: string | null) {
   return cfg().then((c) => {
+    // Boas-vindas: o botão leva ao acesso do Bizus de Ouro, não ao checkout.
+    if (etapa && etapa in DIAS_BV) return c.bizus_acesso_url || PAGE;
     if (!c.checkout_url) return PAGE;
     const u = new URL(c.checkout_url);
     u.searchParams.set("utm_source", "email");
@@ -120,6 +122,7 @@ async function handleEnvio(a: string, eid: string, s: string) {
     return pagina("Pronto, seu descadastro foi feito.", "Você não vai mais receber ofertas da ANSP por e-mail. O seu relatório continua sendo seu.");
   }
   await db.from("envios_email").update({ cliques: (e.cliques ?? 0) + 1, primeiro_clique_em: e.primeiro_clique_em ?? now }).eq("id", eid);
+  if (e.etapa in DIAS_BV) return new Response(null, { status: 302, headers: { Location: await destinoCheckout(e.narrativa, e.etapa) } });
   const { data: row } = await db.from("avaliacoes").select("cliques_oferta_email,primeiro_clique_email_em").eq("id", e.avaliacao_id).maybeSingle();
   if (row) {
     await db.from("avaliacoes").update({
@@ -231,6 +234,9 @@ async function falhou(body: any) {
 // ---------- Sequência: Dia 1, Dia 3, Dia 5 ("Antes da Farda") e Dia 7 ----------
 // Cada etapa tem a sua trava em config_privada (envio_d1, envio_d3, envio_d5, envio_d7 = desligado | so_teste | ligado).
 const DIAS_ETAPA: Record<string, number> = { d1: 1, d3: 3, d5: 5, d7: 7 };
+// Boas-vindas de quem comprou o Bizus de Ouro (envio_bv0, envio_bv3): dias contados da compra (comprou_em).
+// Só compras recentes: quem comprou há mais de 2 dias da etapa não recebe (evita "boas-vindas" atrasadas).
+const DIAS_BV: Record<string, number> = { bv0: 0, bv3: 3 };
 const D5_MAX_POR_RODADA = 20;
 const D5_MAX_TENTATIVAS = 3;
 const COLS_RESPOSTAS = "id,codigo,criado_em,nome_completo,concurso,TEM,MAT,PLA,BAN,QUE,REV,HOR,HIS,DOR,FUT,INV,DIS,MOM,MOT,sonho,quem_vence,ipe,ambiente";
@@ -243,11 +249,18 @@ function elegivelOferta(r: any) {
 // deno-lint-ignore no-explicit-any
 async function filaEtapa(body: any) {
   const etapa = String(body.etapa ?? "d5");
-  if (!(etapa in DIAS_ETAPA)) throw new Error("etapa");
+  const bv = etapa in DIAS_BV;
+  if (!(etapa in DIAS_ETAPA) && !bv) throw new Error("etapa");
   const modo = (await cfg())[`envio_${etapa}`] ?? "desligado";
   if (modo !== "ligado" && modo !== "so_teste") return { itens: [], modo, etapa };
-  const limite = new Date(Date.now() - DIAS_ETAPA[etapa] * 86_400_000).toISOString();
-  let q = db.from("avaliacoes")
+  const limite = new Date(Date.now() - (bv ? DIAS_BV[etapa] : DIAS_ETAPA[etapa]) * 86_400_000).toISOString();
+  let q = bv
+    ? db.from("avaliacoes")
+      .select(COLS_RESPOSTAS + ",comprou,comprou_em")
+      .eq("concluiu", true).neq("ambiente", "lovable").eq("comprou", true)
+      .lte("comprou_em", limite).gte("comprou_em", new Date(Date.now() - (DIAS_BV[etapa] + 2) * 86_400_000).toISOString())
+      .order("comprou_em", { ascending: true }).limit(200)
+    : db.from("avaliacoes")
     .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial")
     .eq("concluiu", true).neq("ambiente", "lovable").eq("pdf_status", "enviado")
     .eq("email_oferta", true).eq("consentimento_comercial", true).is("descadastro_em", null)
@@ -265,13 +278,13 @@ async function filaEtapa(body: any) {
   const out = [];
   for (const r of data ?? []) {
     if (out.length >= D5_MAX_POR_RODADA) break;
-    if (!elegivelOferta(r)) continue;
+    if (bv ? r.comprou !== true : !elegivelOferta(r)) continue;
     const e = porAval.get(r.id);
     let envioId: string | null = null;
     if (!e) {
       // A chave única (avaliacao_id, etapa) garante um só e-mail de cada etapa por lead, mesmo com dois robôs ao mesmo tempo.
       const { data: novo, error: err } = await db.from("envios_email")
-        .insert({ avaliacao_id: r.id, etapa, biblioteca: etapa === "d5" ? "Antes da Farda" : "Sequência pós-avaliação" }).select("id").maybeSingle();
+        .insert({ avaliacao_id: r.id, etapa, biblioteca: etapa === "d5" ? "Antes da Farda" : bv ? "Boas-vindas Bizus de Ouro" : "Sequência pós-avaliação" }).select("id").maybeSingle();
       if (err || !novo) continue;
       envioId = novo.id;
     } else {
@@ -292,7 +305,7 @@ async function filaEtapa(body: any) {
   return { itens: out, modo, etapa };
 }
 
-const NARRATIVAS = new Set(["PLA_A", "PLA_B", "PLA_C", "BAN_A", "BAN_B", "QUE_A", "QUE_B", "QUE_C", "MAT_A", "MAT_B", "MAT_C", "REV_A", "REV_B", "AVANCADO", "D1", "D3", "D7"]);
+const NARRATIVAS = new Set(["PLA_A", "PLA_B", "PLA_C", "BAN_A", "BAN_B", "QUE_A", "QUE_B", "QUE_C", "MAT_A", "MAT_B", "MAT_C", "REV_A", "REV_B", "AVANCADO", "D1", "D3", "D7", "BV0", "BV3"]);
 
 // deno-lint-ignore no-explicit-any
 async function enviarD5(body: any) {
@@ -300,10 +313,11 @@ async function enviarD5(body: any) {
     throw new Error("payload");
   }
   const { data: e } = await db.from("envios_email").select("*").eq("id", body.envio_id).maybeSingle();
-  if (!e || !(e.etapa in DIAS_ETAPA) || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
+  if (!e || !(e.etapa in DIAS_ETAPA || e.etapa in DIAS_BV) || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
+  const bv = e.etapa in DIAS_BV;
   const { data: r } = await db.from("avaliacoes").select("id,email,email_oferta,comprou,descadastro_em,consentimento_comercial").eq("id", e.avaliacao_id).maybeSingle();
   // Confere de novo na hora do envio: pode ter comprado ou se descadastrado depois da reserva.
-  if (!r || !elegivelOferta(r)) {
+  if (!r || (bv ? r.comprou !== true : !elegivelOferta(r))) {
     await db.from("envios_email").update({ status: "cancelado", erro: "não elegível no envio" }).eq("id", e.id);
     return { ok: false, motivo: "não elegível" };
   }
@@ -319,7 +333,7 @@ async function enviarD5(body: any) {
       subject: body.assunto.slice(0, 200),
       html: body.html,
       text: typeof body.texto === "string" ? body.texto : undefined,
-      headers: { "List-Unsubscribe": `<${await linkEnvio("sair", e.id)}>` },
+      headers: bv ? {} : { "List-Unsubscribe": `<${await linkEnvio("sair", e.id)}>` },
     });
   } catch (err) {
     const msg = String((err as Error).message ?? err).slice(0, 300);
