@@ -1,0 +1,111 @@
+Sequência pós-avaliação: Dia 1, Dia 3 e Dia 7 (rascunho para validação da Camila).
+Regras do modelo: [[texto]] vira um quadro em destaque; "> " vira citação; [TEXTO] é o botão.
+Linhas com "?ponto " só aparecem para quem tem ponto de atenção; com "!ponto ", só para quem não tem.
+
+=== D1
+ASSUNTO: {{primeiro_nome}}, vamos começar pelo ponto que mais pesa?
+Oi, {{primeiro_nome}}!
+
+Ontem você recebeu o Raio X da sua preparação.
+
+Sei que um relatório com vários pontos de atenção pode dar vontade de mudar tudo de uma vez.
+
+Não faça isso.
+
+Ninguém sustenta algo muito difícil por muito tempo.
+
+Por isso, hoje quero que você olhe para um ponto só: o primeiro da sua lista.
+
+Na sua avaliação, ele apareceu assim:
+
+[[{{ponto_critico}}]]
+
+E esta é a ação que eu faria esta semana no seu lugar:
+
+[[{{acao_gratuita}}]]
+
+Ela não custa nada. Só precisa caber na sua rotina e ser feita de verdade.
+
+Se você quiser ir além dessa primeira ação, o protocolo indicado para você no Bizus de Ouro é:
+
+[[{{protocolo}}]]
+
+Ele mostra como trabalhar esse ponto, junto com os outros hábitos que avaliamos, em um plano de ação para os próximos 30 dias.
+
+São R$ 14,90, em pagamento único. Menos de 50 centavos por dia.
+
+[QUERO COMEÇAR PELO MEU PONTO CRÍTICO]
+
+Mas, com ou sem o Bizus, faça a ação desta semana.
+
+Diagnóstico que não vira ação continua sendo só informação.
+
+=== D3
+ASSUNTO: {{primeiro_nome}}, ainda estou pensando no que você me respondeu.
+Oi, {{primeiro_nome}}!
+
+Na sua avaliação, eu fiz uma pergunta que nem todo mundo responde com sinceridade:
+
+O que mudaria na sua vida no dia da sua aprovação?
+
+Você escreveu:
+
+> {{sonho}}
+
+Eu li essa resposta com atenção, porque sei o que é carregar um sonho assim.
+
+Quando voltei a estudar, eu já era policial, mãe, esposa e trabalhava mais de 60 horas por semana. O meu sonho também precisou disputar espaço com tudo isso.
+
+E aprendi uma coisa nesse caminho:
+
+Sonho não se sustenta só com vontade. Ele se sustenta com pequenas decisões, repetidas todos os dias.
+
+Então hoje eu não vou te perguntar se você quer passar. Eu sei que quer.
+
+Vou te perguntar outra coisa:
+
+A sua rotina desta semana mostra que esse sonho é prioridade?
+
+Se a resposta for "ainda não", tudo bem. Ela pode começar a mostrar a partir de hoje.
+
+O Bizus de Ouro foi feito para isso: transformar o que apareceu no seu Raio X em um plano de 30 dias que caiba na sua vida.
+
+São R$ 14,90, em pagamento único. Menos de 50 centavos por dia.
+
+[QUERO COLOCAR MEU SONHO NA MINHA ROTINA]
+
+Bora fazer esse sonho caber na sua vida?
+
+=== D7
+ASSUNTO: {{primeiro_nome}}, este é o último e-mail sobre a sua avaliação.
+Oi, {{primeiro_nome}}!
+
+Há uma semana, você fez a sua Avaliação Individual ANSP.
+
+Desde então, te enviei o seu Raio X, um olhar sobre o seu ponto crítico, uma reflexão sobre o seu sonho e uma parte da minha história.
+
+Este é o último e-mail que vou te enviar sobre a sua avaliação.
+
+Não estou escrevendo porque o Bizus de Ouro vai acabar ou porque o preço vai subir amanhã. Ele continua disponível.
+
+Estou escrevendo porque conheço a rotina de quem estuda: a semana passa, o relatório fica esquecido numa pasta e tudo volta a ser como antes.
+
+?ponto Seu ponto de partida continua sendo:
+
+?ponto [[{{ponto_critico}}]]
+
+?ponto Se você já começou a trabalhar nele, fico muito feliz. Continue.
+
+?ponto Se ainda não começou, o Bizus de Ouro pode te ajudar a dar esse primeiro passo com direção.
+
+!ponto Sua avaliação mostrou uma preparação bem estruturada. Se quiser refinar o que já funciona, o Bizus de Ouro pode te ajudar a olhar para o seu estudo com mais estratégia.
+
+São orientações práticas sobre planejamento, banca, questões, materiais e revisão, com um plano de ação para os próximos 30 dias.
+
+R$ 14,90, em pagamento único. Menos de 50 centavos por dia.
+
+[QUERO MEU PLANO DE EVOLUÇÃO]
+
+Seja qual for a sua decisão, o seu Raio X continua sendo seu. Volte a ele sempre que quiser medir a sua evolução.
+
+Prova não pode ser surpresa. Precisa ser confirmação.

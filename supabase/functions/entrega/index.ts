@@ -94,7 +94,7 @@ function destinoCheckout(narrativa?: string | null, etapa?: string | null) {
     const u = new URL(c.checkout_url);
     u.searchParams.set("utm_source", "email");
     u.searchParams.set("utm_medium", "email");
-    u.searchParams.set("utm_campaign", etapa === "d5" ? "dia5_antes_da_farda" : (etapa ?? "devolutiva"));
+    u.searchParams.set("utm_campaign", etapa === "d5" ? "dia5_antes_da_farda" : etapa && etapa in DIAS_ETAPA ? `dia${etapa.slice(1)}` : (etapa ?? "devolutiva"));
     if (narrativa) u.searchParams.set("utm_content", narrativa);
     return u.toString();
   });
@@ -228,8 +228,9 @@ async function falhou(body: any) {
   return { ok: true, status };
 }
 
-// ---------- Dia 5: "Antes da Farda" ----------
-const D5_DIAS = 5;
+// ---------- Sequência: Dia 1, Dia 3, Dia 5 ("Antes da Farda") e Dia 7 ----------
+// Cada etapa tem a sua trava em config_privada (envio_d1, envio_d3, envio_d5, envio_d7 = desligado | so_teste | ligado).
+const DIAS_ETAPA: Record<string, number> = { d1: 1, d3: 3, d5: 5, d7: 7 };
 const D5_MAX_POR_RODADA = 20;
 const D5_MAX_TENTATIVAS = 3;
 const COLS_RESPOSTAS = "id,codigo,criado_em,nome_completo,concurso,TEM,MAT,PLA,BAN,QUE,REV,HOR,HIS,DOR,FUT,INV,DIS,MOM,MOT,sonho,quem_vence,ipe,ambiente";
@@ -240,10 +241,12 @@ function elegivelOferta(r: any) {
 }
 
 // deno-lint-ignore no-explicit-any
-async function filaD5(_body: any) {
-  const modo = (await cfg()).envio_d5 ?? "desligado";
-  if (modo !== "ligado" && modo !== "so_teste") return { itens: [], modo };
-  const limite = new Date(Date.now() - D5_DIAS * 86_400_000).toISOString();
+async function filaEtapa(body: any) {
+  const etapa = String(body.etapa ?? "d5");
+  if (!(etapa in DIAS_ETAPA)) throw new Error("etapa");
+  const modo = (await cfg())[`envio_${etapa}`] ?? "desligado";
+  if (modo !== "ligado" && modo !== "so_teste") return { itens: [], modo, etapa };
+  const limite = new Date(Date.now() - DIAS_ETAPA[etapa] * 86_400_000).toISOString();
   let q = db.from("avaliacoes")
     .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial")
     .eq("concluiu", true).neq("ambiente", "lovable").eq("pdf_status", "enviado")
@@ -255,8 +258,8 @@ async function filaD5(_body: any) {
   const { data, error } = await q;
   if (error) throw new Error("fila_d5");
   const ids = (data ?? []).map((r) => r.id);
-  if (!ids.length) return { itens: [], modo };
-  const { data: ja } = await db.from("envios_email").select("*").eq("etapa", "d5").in("avaliacao_id", ids);
+  if (!ids.length) return { itens: [], modo, etapa };
+  const { data: ja } = await db.from("envios_email").select("*").eq("etapa", etapa).in("avaliacao_id", ids);
   const porAval = new Map((ja ?? []).map((e) => [e.avaliacao_id, e]));
   const preso = Date.now() - 20 * 60_000;
   const out = [];
@@ -266,9 +269,9 @@ async function filaD5(_body: any) {
     const e = porAval.get(r.id);
     let envioId: string | null = null;
     if (!e) {
-      // A chave única (avaliacao_id, etapa) garante um só Dia 5 por lead, mesmo com dois robôs ao mesmo tempo.
+      // A chave única (avaliacao_id, etapa) garante um só e-mail de cada etapa por lead, mesmo com dois robôs ao mesmo tempo.
       const { data: novo, error: err } = await db.from("envios_email")
-        .insert({ avaliacao_id: r.id, etapa: "d5", biblioteca: "Antes da Farda" }).select("id").maybeSingle();
+        .insert({ avaliacao_id: r.id, etapa, biblioteca: etapa === "d5" ? "Antes da Farda" : "Sequência pós-avaliação" }).select("id").maybeSingle();
       if (err || !novo) continue;
       envioId = novo.id;
     } else {
@@ -286,10 +289,10 @@ async function filaD5(_body: any) {
       link_oferta: await linkEnvio("go", envioId!), link_sair: await linkEnvio("sair", envioId!), link_abertura: await linkEnvio("ab", envioId!),
     });
   }
-  return { itens: out, modo };
+  return { itens: out, modo, etapa };
 }
 
-const NARRATIVAS = new Set(["PLA_A", "PLA_B", "PLA_C", "BAN_A", "BAN_B", "QUE_A", "QUE_B", "QUE_C", "MAT_A", "MAT_B", "MAT_C", "REV_A", "REV_B", "AVANCADO"]);
+const NARRATIVAS = new Set(["PLA_A", "PLA_B", "PLA_C", "BAN_A", "BAN_B", "QUE_A", "QUE_B", "QUE_C", "MAT_A", "MAT_B", "MAT_C", "REV_A", "REV_B", "AVANCADO", "D1", "D3", "D7"]);
 
 // deno-lint-ignore no-explicit-any
 async function enviarD5(body: any) {
@@ -297,7 +300,7 @@ async function enviarD5(body: any) {
     throw new Error("payload");
   }
   const { data: e } = await db.from("envios_email").select("*").eq("id", body.envio_id).maybeSingle();
-  if (!e || e.etapa !== "d5" || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
+  if (!e || !(e.etapa in DIAS_ETAPA) || e.status !== "reservado") return { ok: false, motivo: "fora da fila" };
   const { data: r } = await db.from("avaliacoes").select("id,email,email_oferta,comprou,descadastro_em,consentimento_comercial").eq("id", e.avaliacao_id).maybeSingle();
   // Confere de novo na hora do envio: pode ter comprado ou se descadastrado depois da reserva.
   if (!r || !elegivelOferta(r)) {
@@ -335,6 +338,14 @@ async function falhouD5(body: any) {
   const status = e.tentativas >= D5_MAX_TENTATIVAS ? "erro" : "falhou";
   await db.from("envios_email").update({ status, erro: String(body.erro ?? "").slice(0, 300) }).eq("id", e.id).eq("status", "reservado");
   return { ok: true, status };
+}
+
+// Etapa que não se aplica ao lead (ex.: Dia 1 sem ponto de atenção, Dia 3 sem sonho): marca como pulada.
+// deno-lint-ignore no-explicit-any
+async function pularEtapa(body: any) {
+  if (typeof body.envio_id !== "string") throw new Error("payload");
+  await db.from("envios_email").update({ status: "pulado", erro: String(body.motivo ?? "").slice(0, 200) }).eq("id", body.envio_id).eq("status", "reservado");
+  return { ok: true };
 }
 
 // ---------- Compras do Bizus de Ouro ----------
@@ -408,9 +419,11 @@ Deno.serve(async (req) => {
       : body.action === "enviar" ? await enviar(body)
       : body.action === "falhou" ? await falhou(body)
       : body.action === "planilha" ? await sincronizarPlanilha(body)
-      : body.action === "fila_d5" ? await filaD5(body)
-      : body.action === "enviar_d5" ? await enviarD5(body)
-      : body.action === "falhou_d5" ? await falhouD5(body)
+      : body.action === "fila_d5" ? await filaEtapa({ etapa: "d5" })
+      : body.action === "fila_etapa" ? await filaEtapa(body)
+      : body.action === "enviar_d5" || body.action === "enviar_etapa" ? await enviarD5(body)
+      : body.action === "falhou_d5" || body.action === "falhou_etapa" ? await falhouD5(body)
+      : body.action === "pular_etapa" ? await pularEtapa(body)
       : { error: "ação inválida" };
     return new Response(JSON.stringify(result), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (e) {

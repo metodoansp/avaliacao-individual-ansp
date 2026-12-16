@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { respostasDaLinha, calcular, dataBR, dataCurta } from './dados.mjs';
 import { montarEmail } from '../email/montar.mjs';
 import { montarDia5, codigoDia5 } from '../email/dia5/montar.mjs';
+import { montarEtapa, etapaSeAplica } from '../email/sequencia/montar.mjs';
 
 const require = createRequire(path.join(process.cwd(), '/'));
 const { chromium } = require('playwright-core');
@@ -36,7 +37,7 @@ let ok = 0, falhas = 0;
 const { itens } = await api({ action: 'fila' });
 console.log(`PDF na fila: ${itens.length}`);
 if (itens.length) await entregarPdfs(itens);
-await dia5();
+for (const etapa of ['d1', 'd3', 'd5', 'd7']) await sequencia(etapa);
 try { const p = await api({ action: 'planilha' }); console.log(`planilha: ${p.copiadas} linha(s)`); } catch (e) { console.log(`planilha: ${e.message}`); }
 console.log(`enviados: ${ok} · falhas: ${falhas}`);
 if (falhas && !ok) process.exit(1);
@@ -80,24 +81,31 @@ for (const r of itens) {
 await browser.close();
 }
 
-// Dia 5 — "Antes da Farda". O servidor só devolve gente quando o envio estiver ligado (config envio_d5).
-async function dia5() {
-  const { itens, modo } = await api({ action: 'fila_d5' });
-  console.log(`Dia 5 (${modo}): ${itens.length}`);
+// Sequência pós-avaliação (Dia 1, 3, 5 "Antes da Farda" e 7). O servidor só devolve gente quando a etapa estiver ligada.
+async function sequencia(etapa) {
+  const { itens, modo } = await api({ action: 'fila_etapa', etapa });
+  console.log(`${etapa} (${modo}): ${itens.length}`);
   for (const r of itens) {
     try {
       const A = respostasDaLinha(r);
       const c = calcular(A);
-      const codigo = codigoDia5(c, A);
       const primeiro = String(r.nome_completo).trim().split(/\s+/)[0];
-      const e = montarDia5({ primeiro, codigo, data: dataCurta(r.criado_em), links: { oferta: r.link_oferta, sair: r.link_sair, abertura: r.link_abertura } });
-      const res = await api({ action: 'enviar_d5', envio_id: r.envio_id, narrativa: codigo, assunto: e.assunto, html: e.html, texto: e.texto });
-      if (res.ok) { ok++; console.log(`${r.codigo}: Dia 5 enviado (${codigo})`); }
-      else { falhas++; console.log(`${r.codigo}: Dia 5 não enviado (${res.motivo})`); }
+      const links = { oferta: r.link_oferta, sair: r.link_sair, abertura: r.link_abertura };
+      if (etapa !== 'd5' && !etapaSeAplica(etapa, c, r.sonho)) {
+        await api({ action: 'pular_etapa', envio_id: r.envio_id, motivo: etapa === 'd1' ? 'sem ponto de atenção' : 'sem sonho' });
+        console.log(`${r.codigo}: ${etapa} pulado`);
+        continue;
+      }
+      const e = etapa === 'd5'
+        ? montarDia5({ primeiro, codigo: codigoDia5(c, A), data: dataCurta(r.criado_em), links })
+        : montarEtapa({ etapa, primeiro, c, sonho: r.sonho, data: dataCurta(r.criado_em), links });
+      const res = await api({ action: 'enviar_etapa', envio_id: r.envio_id, narrativa: e.narrativa, assunto: e.assunto, html: e.html, texto: e.texto });
+      if (res.ok) { ok++; console.log(`${r.codigo}: ${etapa} enviado (${e.narrativa})`); }
+      else { falhas++; console.log(`${r.codigo}: ${etapa} não enviado (${res.motivo})`); }
     } catch (err) {
       falhas++;
-      console.log(`${r.codigo}: Dia 5 erro ${err.message}`);
-      try { await api({ action: 'falhou_d5', envio_id: r.envio_id, erro: err.message }); } catch { /* volta sozinho depois de 20 min */ }
+      console.log(`${r.codigo}: ${etapa} erro ${err.message}`);
+      try { await api({ action: 'falhou_etapa', envio_id: r.envio_id, erro: err.message }); } catch { /* volta sozinho depois de 20 min */ }
     }
   }
 }
