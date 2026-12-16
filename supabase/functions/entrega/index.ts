@@ -264,7 +264,7 @@ async function filaEtapa(body: any) {
     : db.from("avaliacoes")
     .select(COLS_RESPOSTAS + ",email_oferta,comprou,descadastro_em,consentimento_comercial,oferta_manual_em")
     .eq("concluiu", true).eq("pdf_status", "enviado")
-    .eq("email_oferta", true).or("consentimento_comercial.eq.true,oferta_manual_em.not.is.null").is("descadastro_em", null)
+    .eq("email_oferta", true).is("descadastro_em", null)
     .or("comprou.is.null,comprou.eq.false")
     .lte("pdf_solicitado_em", limite)
     .order("pdf_solicitado_em", { ascending: true }).limit(200);
