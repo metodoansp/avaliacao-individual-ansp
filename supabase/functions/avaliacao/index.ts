@@ -149,6 +149,10 @@ async function finalize(body: any) {
     rota: c.route, oferta_titulo: c.offerTitle,
     devolutiva_texto: feedbackText(A, first, row.codigo, c),
     concluiu: true, etapa: "devolutiva",
+    // Entrega gratuita do PDF por e-mail: entra na fila automaticamente (finalidade da devolutiva).
+    pdf_status: "aguardando", pdf_solicitado_em: new Date().toISOString(),
+    // Nova oferta no e-mail só com aceite comercial e para quem ainda não comprou.
+    email_oferta: row.consentimento_comercial === true && row.comprou !== true,
     tempo_total_seg: Math.max(0, Math.floor((Date.now() - new Date(row.criado_em).getTime()) / 1000)),
     atualizado_em: new Date().toISOString(),
   };
@@ -163,6 +167,18 @@ async function finalize(body: any) {
   if (le) throw new Error("lead");
   EdgeRuntime.waitUntil(syncSheet(row.id));
   return { codigo: row.codigo, ipe: c.total };
+}
+
+// Clique na oferta (origem: pagina). Os cliques do e-mail passam pela ação "go".
+// deno-lint-ignore no-explicit-any
+async function click(body: any) {
+  const row = await authorized(body.id, body.token);
+  const now = new Date().toISOString();
+  await db.from("avaliacoes").update({
+    cliques_oferta_pagina: (row.cliques_oferta_pagina ?? 0) + 1,
+    primeiro_clique_pagina_em: row.primeiro_clique_pagina_em ?? now,
+  }).eq("id", row.id);
+  return { ok: true };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -192,6 +208,7 @@ Deno.serve(async (req) => {
     const result = body.action === "start" ? await start(body, ip)
       : body.action === "finalize" ? await finalize(body)
       : body.action === "whatsapp" ? await whatsapp(body)
+      : body.action === "click" ? await click(body)
       : (() => { throw new Fail("Ação inválida."); })();
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (e) {
