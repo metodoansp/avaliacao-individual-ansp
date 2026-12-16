@@ -45,12 +45,14 @@ async function hmac(key: string, msg: string) {
   return hex(await crypto.subtle.sign("HMAC", k, enc(msg))).slice(0, 32);
 }
 
-let CFG: Record<string, string> | null = null;
+// Guarda a configuração por 1 minuto: trocar o checkout ou ligar o Dia 5 vale logo, sem reimplantar.
+let CFG: Record<string, string> | null = null, CFG_EM = 0;
 async function cfg() {
-  if (CFG) return CFG;
+  if (CFG && Date.now() - CFG_EM < 60_000) return CFG;
   const { data, error } = await db.from("config_privada").select("chave,valor");
   if (error || !data) throw new Error("cfg");
   CFG = Object.fromEntries(data.map((r) => [r.chave, r.valor]));
+  CFG_EM = Date.now();
   return CFG;
 }
 
