@@ -1,0 +1,3 @@
+-- Aplicada no projeto Supabase avaliacao-individual-ansp em 16/12/2026.
+-- Tabelas com RLS e sem acesso para anon/authenticated: só a função do servidor (service role) lê e grava.
+-- Ver o painel do Supabase > Database > Migrations para o SQL completo aplicado.
