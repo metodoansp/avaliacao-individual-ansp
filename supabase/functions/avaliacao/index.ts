@@ -59,10 +59,18 @@ async function authorized(id: unknown, token: unknown) {
   return row;
 }
 
-// Cópia de segurança na planilha (opcional): só roda se o webhook estiver configurado como secret.
+// Cópia de segurança na planilha (opcional): endereço e senha do webhook ficam no secret ou na config_privada.
+async function sheetCfg() {
+  let url = Deno.env.get("SHEETS_WEBHOOK_URL"), secret = Deno.env.get("SHEETS_WEBHOOK_SECRET");
+  if (!url || !secret) {
+    const { data } = await db.from("config_privada").select("chave,valor").in("chave", ["sheets_webhook_url", "sheets_webhook_secret"]);
+    const c = Object.fromEntries((data ?? []).map((r) => [r.chave, r.valor]));
+    url = url || c.sheets_webhook_url; secret = secret || c.sheets_webhook_secret;
+  }
+  return { url, secret };
+}
 async function syncSheet(id: string) {
-  const url = Deno.env.get("SHEETS_WEBHOOK_URL");
-  const secret = Deno.env.get("SHEETS_WEBHOOK_SECRET");
+  const { url, secret } = await sheetCfg();
   if (!url || !secret) return;
   const { data: row } = await db.from("avaliacoes").select("*").eq("id", id).single();
   if (!row) return;

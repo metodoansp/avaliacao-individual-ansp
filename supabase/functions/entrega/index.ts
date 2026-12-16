@@ -62,12 +62,25 @@ async function link(a: "go" | "sair", id: string) {
 }
 
 async function syncSheet(id: string) {
-  const url = Deno.env.get("SHEETS_WEBHOOK_URL"), secret = Deno.env.get("SHEETS_WEBHOOK_SECRET");
+  const c = await cfg();
+  const url = Deno.env.get("SHEETS_WEBHOOK_URL") || c.sheets_webhook_url, secret = Deno.env.get("SHEETS_WEBHOOK_SECRET") || c.sheets_webhook_secret;
   if (!url || !secret) return;
   const { data: row } = await db.from("avaliacoes").select("*").eq("id", id).single();
   if (!row) return;
   delete row.token_hash; delete row.ip_hash;
-  try { await fetch(url, { method: "POST", body: JSON.stringify({ secret, row }), redirect: "follow" }); } catch { /* cópia opcional */ }
+  try {
+    const r = await fetch(url, { method: "POST", body: JSON.stringify({ secret, row }), redirect: "follow" });
+    if (r.ok && (await r.text()).includes("ok")) await db.from("avaliacoes").update({ sheet_ok: true, sheet_sync_em: new Date().toISOString() }).eq("id", id);
+  } catch { /* o robô tenta de novo na próxima rodada */ }
+}
+
+// Cópia na planilha feita pelo robô a cada rodada: pega quem mudou depois da última cópia (inclui start/finalize da página).
+// deno-lint-ignore no-explicit-any
+async function sincronizarPlanilha(_body: any) {
+  const { data } = await db.from("avaliacoes").select("id,atualizado_em,sheet_sync_em").order("atualizado_em", { ascending: true }).limit(1000);
+  const pend = (data ?? []).filter((r) => !r.sheet_sync_em || new Date(r.atualizado_em) > new Date(r.sheet_sync_em)).slice(0, 25);
+  for (const r of pend) await syncSheet(r.id);
+  return { copiadas: pend.length };
 }
 
 async function linkEnvio(a: "go" | "sair" | "ab", envioId: string) {
@@ -336,6 +349,7 @@ Deno.serve(async (req) => {
     const result = body.action === "fila" ? await fila(body)
       : body.action === "enviar" ? await enviar(body)
       : body.action === "falhou" ? await falhou(body)
+      : body.action === "planilha" ? await sincronizarPlanilha(body)
       : body.action === "fila_d5" ? await filaD5(body)
       : body.action === "enviar_d5" ? await enviarD5(body)
       : body.action === "falhou_d5" ? await falhouD5(body)

@@ -37,6 +37,7 @@ const { itens } = await api({ action: 'fila' });
 console.log(`PDF na fila: ${itens.length}`);
 if (itens.length) await entregarPdfs(itens);
 await dia5();
+try { const p = await api({ action: 'planilha' }); console.log(`planilha: ${p.copiadas} linha(s)`); } catch (e) { console.log(`planilha: ${e.message}`); }
 console.log(`enviados: ${ok} · falhas: ${falhas}`);
 if (falhas && !ok) process.exit(1);
 
