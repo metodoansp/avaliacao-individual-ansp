@@ -178,6 +178,7 @@ async function click(body: any) {
     cliques_oferta_pagina: (row.cliques_oferta_pagina ?? 0) + 1,
     primeiro_clique_pagina_em: row.primeiro_clique_pagina_em ?? now,
   }).eq("id", row.id);
+  EdgeRuntime.waitUntil(syncSheet(row.id));
   return { ok: true };
 }
 

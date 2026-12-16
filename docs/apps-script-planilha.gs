@@ -23,11 +23,15 @@ const COLUNAS = [
   'sonho', 'quem_vence', 'ipe', 'habitos', 'faixa_ipe', 'prioridades', 'cruzamento', 'prontidao', 'rota',
   'oferta_titulo', 'devolutiva_texto', 'tempo_total_seg',
   'whatsapp_pedido', 'whatsapp_pedido_em', 'fila_status', 'devolutiva_enviada_em', 'numero_envio',
+  // Funil novo: PDF por e-mail, cliques na oferta e compra
+  'pdf_status', 'pdf_solicitado_em', 'pdf_enviado_em', 'email_oferta',
+  'cliques_oferta_pagina', 'primeiro_clique_pagina_em', 'cliques_oferta_email', 'primeiro_clique_email_em',
+  'comprou', 'comprou_em',
 ];
 
 function celula(v) {
   if (v === null || v === undefined) return '';
-  if (Array.isArray(v)) v = v.join(', ');
+  if (Array.isArray(v)) v = v.join(' | ');
   else if (typeof v === 'object') v = JSON.stringify(v);
   else if (typeof v === 'boolean') return v ? 'sim' : 'não';
   v = String(v);
