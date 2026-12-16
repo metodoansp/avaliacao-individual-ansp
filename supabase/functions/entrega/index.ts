@@ -1,5 +1,5 @@
 // Entrega da devolutiva em PDF por e-mail (Avaliação Individual ANSP).
-// - POST (robô do GitHub Actions, com chave própria): "fila" reserva quem já passou dos 30 minutos;
+// - POST (robô do GitHub Actions, identificado pelo token OIDC do GitHub): "fila" reserva quem já passou dos 30 minutos;
 //   "enviar" recebe o PDF e o HTML e envia pelo Gmail; "falhou" devolve para a fila.
 // - GET ?a=go: conta o clique na oferta do e-mail e redireciona para o checkout.
 // - GET ?a=sair: descadastra das ofertas por e-mail.
@@ -7,11 +7,28 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
 const SELF = "https://aaqkaxvqqlbyfodwlyht.supabase.co/functions/v1/entrega";
 const PAGE = "https://metodoansp.github.io/avaliacao-individual-ansp/";
 const ESPERA_MIN = 30;
 const MAX_TENTATIVAS = 5;
+// O robô se identifica com o token OIDC do próprio GitHub Actions: nenhuma chave guardada no GitHub.
+const REPO = "metodoansp/avaliacao-individual-ansp";
+const OIDC_AUD = "ansp-entrega";
+const JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+async function roboAutorizado(req: Request) {
+  const auth = req.headers.get("authorization") ?? "";
+  if (auth.startsWith("Bearer ")) {
+    try {
+      const { payload } = await jwtVerify(auth.slice(7), JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: OIDC_AUD });
+      return payload.repository === REPO && payload.ref === "refs/heads/main" &&
+        String(payload.job_workflow_ref ?? "").startsWith(`${REPO}/.github/workflows/entrega.yml@`);
+    } catch { return false; }
+  }
+  const key = req.headers.get("x-worker-key") ?? "";
+  return !!key && await sha256(key) === (await cfg()).worker_key_hash;
+}
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
@@ -149,8 +166,7 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "GET") return await handleGet(url);
     if (req.method !== "POST") return new Response("Método não permitido.", { status: 405 });
-    const key = req.headers.get("x-worker-key") ?? "";
-    if (!key || await sha256(key) !== (await cfg()).worker_key_hash) return new Response(JSON.stringify({ error: "proibido" }), { status: 403 });
+    if (!await roboAutorizado(req)) return new Response(JSON.stringify({ error: "proibido" }), { status: 403 });
     const text = await req.text();
     if (text.length > 8_000_000) return new Response(JSON.stringify({ error: "grande demais" }), { status: 413 });
     const body = JSON.parse(text);

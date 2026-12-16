@@ -11,12 +11,21 @@ const require = createRequire(path.join(process.cwd(), '/'));
 const { chromium } = require('playwright-core');
 
 const URL_ = process.env.WORKER_URL;
-const KEY = process.env.WORKER_KEY;
-if (!URL_ || !KEY) { console.error('WORKER_URL e WORKER_KEY são obrigatórios'); process.exit(1); }
+const KEY = process.env.WORKER_KEY; // só para teste local; no GitHub Actions usa o token OIDC
+if (!URL_) { console.error('WORKER_URL é obrigatório'); process.exit(1); }
+
+async function credencial() {
+  if (KEY) return { 'x-worker-key': KEY };
+  const u = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, t = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  if (!u || !t) throw new Error('sem credencial: rode no GitHub Actions com id-token: write');
+  const r = await fetch(`${u}&audience=ansp-entrega`, { headers: { Authorization: `bearer ${t}` } });
+  const { value } = await r.json();
+  return { Authorization: `Bearer ${value}` };
+}
 const TEMPLATE = 'file://' + path.resolve(path.dirname(new URL(import.meta.url).pathname), 'template.html');
 
 async function api(body) {
-  const r = await fetch(URL_, { method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-key': KEY }, body: JSON.stringify(body) });
+  const r = await fetch(URL_, { method: 'POST', headers: { 'content-type': 'application/json', ...(await credencial()) }, body: JSON.stringify(body) });
   const t = await r.text();
   if (!r.ok) throw new Error(`servidor ${r.status}: ${t.slice(0, 200)}`);
   return JSON.parse(t);
