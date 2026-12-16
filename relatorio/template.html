@@ -30,8 +30,8 @@ em{font-style:normal;color:#ef8172}
 .cover .top{padding:18mm 20mm 0;display:flex;justify-content:space-between;align-items:flex-start;z-index:2;position:relative}
 .cover .tag{font-size:7.5pt;letter-spacing:.21em;font-weight:700;color:#e98374;text-transform:uppercase;text-align:right}
 .cover .photo{position:absolute;right:-8mm;bottom:0;height:205mm;width:130mm}
-.cover .photo img{width:100%;height:100%;object-fit:contain;object-position:right bottom}
-.cover .photo:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000 0%,transparent 35%),linear-gradient(0deg,#000 0%,transparent 25%),linear-gradient(180deg,#000 0%,transparent 22%)}
+.cover .photo img{width:100%;height:100%;object-fit:fill;display:block}
+
 .cover .copy{position:absolute;left:20mm;top:62mm;width:112mm;z-index:2}
 .cover h1{font-size:44pt;margin-bottom:18px}
 .cover .for{margin-top:26mm;border-top:1px solid #ffffff33;padding-top:12px;width:96mm}
@@ -94,7 +94,7 @@ const foot = n => `<div class="foot"><span>Relatório individual · ${esc(R.code
 document.getElementById('report').innerHTML = `
 <section class="page dark cover" style="background:#000">
   <div class="top"><div class="brand">ANSP<small>APROVAÇÃO NÃO É SÓ PAPIRO</small></div><div class="tag">Relatório individual<br>${esc(R.date)}</div></div>
-  <div class="photo"><img src="camila.jpg" alt=""></div>
+  <div class="photo"><img src="capa-foto.jpg" alt=""></div>
   <div class="copy">
     <div class="eyebrow">Inteligência estratégica de preparação</div>
     <h1>Raio X da sua <em>preparação.</em></h1>
